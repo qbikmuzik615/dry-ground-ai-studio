@@ -1,0 +1,7 @@
+Dry Ground local FastAPI+SQLite fictional-data demo reference validation, November 21, 2026.
+
+PASS: roles, tenant scope, DM privacy, grievance confidentiality, intake review, document publication, ID isolation, signed packet including opt-in ID, attendance, payments, CSRF
+
+JS syntax: PASS
+
+Test scope is limited; this does not test live Vercel/Supabase production or prove full production security.

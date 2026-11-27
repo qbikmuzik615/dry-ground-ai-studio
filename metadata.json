@@ -1,0 +1,6 @@
+{
+  "name": "Dry Ground Recovery",
+  "description": "Structured sober living housing portal, intake and e-signature workflows, recovery tools, Nashville meetings locator, reentry guide, and private AI recovery companion for Dry Ground Recovery Housing LLC.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

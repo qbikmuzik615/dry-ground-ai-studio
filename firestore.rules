@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Hardened Primitives (Phase 3)
+    // =========================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'pj.ehsani@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================
+    // Validation Blueprints (Phase 4 - Pillar 2)
+    // =========================================================
+
+    function isValidUserWorkspaceProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'connectedServices', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'connectedServices', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        data.connectedServices is list &&
+        data.connectedServices.size() <= 10 &&
+        (data.connectedServices.size() == 0 || (
+          data.connectedServices[0] is string &&
+          data.connectedServices[0].size() <= 32
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspacePin(data, userId) {
+      return data.keys().hasAll(['ownerId', 'workspaceApp', 'externalId', 'title', 'url', 'note', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'workspaceApp', 'externalId', 'title', 'url', 'note', 'status', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.workspaceApp is string &&
+        data.workspaceApp.size() <= 32 &&
+        data.workspaceApp in ['drive', 'sheets', 'calendar', 'docs', 'chat', 'tasks', 'classroom'] &&
+        data.externalId is string &&
+        data.externalId.size() >= 1 &&
+        data.externalId.size() <= 256 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.url is string &&
+        data.url.size() <= 512 &&
+        data.note is string &&
+        data.note.size() <= 600 &&
+        data.status is string &&
+        data.status.size() <= 24 &&
+        data.status in ['active', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRecoveryNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'body', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'body', 'status', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 160 &&
+        data.body is string &&
+        data.body.size() >= 1 &&
+        data.body.size() <= 4000 &&
+        data.status is string &&
+        data.status.size() <= 24 &&
+        data.status in ['active', 'completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function hasValidParentProfile(userId) {
+      return exists(/databases/$(database)/documents/userProfiles/$(userId)) &&
+        get(/databases/$(database)/documents/userProfiles/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // =========================================================
+    // Collection Rules
+    // =========================================================
+
+    // Trusted Admin Directory (client writes forbidden)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Master Gate Parent: Owner-Isolated User Workspace Profile
+    match /userProfiles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserWorkspaceProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isOwner(userId);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserWorkspaceProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'connectedServices', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+
+      // Subcollection 1: Real-Time Synced Google Workspace Pins
+      match /workspacePins/{pinId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(pinId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(pinId) &&
+          isValidWorkspacePin(incoming(), userId) &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isOwner(userId) &&
+          hasValidParentProfile(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(pinId) &&
+          isValidWorkspacePin(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidParentProfile(userId) &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().status != 'archived' &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note', 'url', 'updatedAt']) ||
+                (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                  incoming().status == 'archived'
+                )
+              )
+            )
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(pinId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection 2: Private Real-Time Recovery Notes
+      match /recoveryNotes/{noteId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isValidRecoveryNote(incoming(), userId) &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isOwner(userId) &&
+          hasValidParentProfile(userId);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isValidRecoveryNote(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidParentProfile(userId) &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().status != 'completed' &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'updatedAt']) ||
+                (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                  incoming().status == 'completed'
+                )
+              )
+            )
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) && isOwner(userId);
+      }
+    }
+  }
+}

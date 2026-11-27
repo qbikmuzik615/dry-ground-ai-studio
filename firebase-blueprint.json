@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserWorkspaceProfile": {
+      "title": "UserWorkspaceProfile",
+      "description": "Private per-user Firestore sync state and Workspace preferences (strictly owner-only PII isolation).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "connectedServices": {
+          "type": "array",
+          "description": "Bounded list of up to 10 connected Workspace service identifiers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "connectedServices", "createdAt", "updatedAt"]
+    },
+    "WorkspacePin": {
+      "title": "WorkspacePin",
+      "description": "A pinned Google Workspace resource (Drive file, Sheet, Doc, Calendar event, Task, Chat space, or Classroom course) synced in real time via Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceApp": {
+          "type": "string",
+          "enum": ["drive", "sheets", "calendar", "docs", "chat", "tasks", "classroom"],
+          "maxLength": 32
+        },
+        "externalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "workspaceApp", "externalId", "title", "url", "note", "status", "createdAt", "updatedAt"]
+    },
+    "RecoveryNote": {
+      "title": "RecoveryNote",
+      "description": "Private real-time synced recovery note or step-work scratchpad belonging strictly to one authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "body", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role directory. Client writes forbidden; read restricted to self or verified admins."
+    },
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceProfile" },
+      "description": "Owner-isolated user Workspace profile document acting as the Master Gate parent for subcollections."
+    },
+    "/userProfiles/{userId}/workspacePins/{pinId}": {
+      "schema": { "$ref": "#/entities/WorkspacePin" },
+      "description": "Real-time synced Google Workspace bookmarks (Drive, Sheets, Calendar, Docs, Chat, Tasks, Classroom) belonging strictly to userId."
+    },
+    "/userProfiles/{userId}/recoveryNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/RecoveryNote" },
+      "description": "Private real-time synced recovery notes belonging strictly to userId."
+    }
+  }
+}
