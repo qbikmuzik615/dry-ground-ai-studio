@@ -82,7 +82,7 @@ service cloud.firestore {
         isValidId(data.ownerId) &&
         data.workspaceApp is string &&
         data.workspaceApp.size() <= 32 &&
-        data.workspaceApp in ['drive', 'sheets', 'calendar', 'docs', 'chat', 'tasks', 'classroom'] &&
+        data.workspaceApp in ['drive', 'sheets', 'calendar', 'docs', 'chat', 'tasks', 'classroom', 'forms'] &&
         data.externalId is string &&
         data.externalId.size() >= 1 &&
         data.externalId.size() <= 256 &&

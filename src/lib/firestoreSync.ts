@@ -135,6 +135,7 @@ export async function createWorkspacePin(
     'chat',
     'tasks',
     'classroom',
+    'forms',
   ]);
   const pinId = makeSafeDocId(`pin_${input.workspaceApp}`);
   const docPath = `userProfiles/${uid}/workspacePins/${pinId}`;
@@ -221,6 +222,7 @@ export async function createRecoveryNote(
     'chat',
     'tasks',
     'classroom',
+    'forms',
   ]);
   const noteId = makeSafeDocId('note');
   const docPath = `userProfiles/${uid}/recoveryNotes/${noteId}`;

@@ -1,4 +1,14 @@
 import { CHAT_CONFIG_CONSOLE_URL } from './firebase';
+import {
+  buildCreateQuestionItemRequest,
+  buildFormSetupBatchRequests,
+  extractGoogleFormId,
+  parseGoogleFormQuestions,
+  parseGoogleFormResponses,
+  type GoogleFormQuestionDraft,
+  type ParsedFormQuestion,
+  type ParsedFormResponse,
+} from '../utils/googleFormsHelpers';
 
 export type WorkspaceServiceKey =
   | 'drive'
@@ -7,7 +17,8 @@ export type WorkspaceServiceKey =
   | 'docs'
   | 'chat'
   | 'tasks'
-  | 'classroom';
+  | 'classroom'
+  | 'forms';
 
 export class WorkspaceApiError extends Error {
   status: number;
@@ -691,3 +702,149 @@ export async function createClassroomAnnouncement(
     }
   );
 }
+
+// =========================================================
+// 8. Google Forms API (v1)
+// =========================================================
+export interface GoogleFormSummary {
+  id: string;
+  name: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+}
+
+export interface GoogleFormDetail {
+  formId: string;
+  title: string;
+  documentTitle?: string;
+  description?: string;
+  responderUri?: string;
+  editUrl: string;
+  questions: ParsedFormQuestion[];
+}
+
+export type { GoogleFormQuestionDraft, ParsedFormQuestion, ParsedFormResponse };
+
+export async function listGoogleForms(accessToken: string): Promise<GoogleFormSummary[]> {
+  const params = new URLSearchParams({
+    q: "mimeType='application/vnd.google-apps.form' and trashed = false",
+    pageSize: '15',
+    orderBy: 'modifiedTime desc',
+    fields: 'files(id,name,modifiedTime,webViewLink)',
+  });
+  const data = await workspaceRequest<{ files?: GoogleFormSummary[] }>(
+    'forms',
+    accessToken,
+    `https://www.googleapis.com/drive/v3/files?${params.toString()}`
+  );
+  return data.files || [];
+}
+
+export async function readGoogleForm(
+  accessToken: string,
+  rawFormId: string
+): Promise<GoogleFormDetail> {
+  const cleanId = extractGoogleFormId(rawFormId);
+  if (!cleanId) {
+    throw new WorkspaceApiError('Please provide a valid Google Form ID or URL.', {
+      status: 400,
+      service: 'forms',
+    });
+  }
+  const safeFormId = encodeURIComponent(cleanId);
+  const raw = await workspaceRequest<{
+    formId: string;
+    info?: { title?: string; documentTitle?: string; description?: string };
+    responderUri?: string;
+    items?: unknown[];
+  }>('forms', accessToken, `https://forms.googleapis.com/v1/forms/${safeFormId}`);
+
+  return {
+    formId: raw.formId,
+    title: raw.info?.title || raw.info?.documentTitle || 'Untitled Google Form',
+    documentTitle: raw.info?.documentTitle,
+    description: raw.info?.description,
+    responderUri: raw.responderUri,
+    editUrl: `https://docs.google.com/forms/d/${encodeURIComponent(raw.formId)}/edit`,
+    questions: parseGoogleFormQuestions(raw.items),
+  };
+}
+
+export async function listGoogleFormResponses(
+  accessToken: string,
+  rawFormId: string,
+  questions: ParsedFormQuestion[] = []
+): Promise<ParsedFormResponse[]> {
+  const cleanId = extractGoogleFormId(rawFormId);
+  if (!cleanId) return [];
+  const safeFormId = encodeURIComponent(cleanId);
+  const data = await workspaceRequest<{ responses?: unknown[] }>(
+    'forms',
+    accessToken,
+    `https://forms.googleapis.com/v1/forms/${safeFormId}/responses`
+  );
+  return parseGoogleFormResponses(data.responses, questions);
+}
+
+export async function createGoogleForm(
+  accessToken: string,
+  input: {
+    title: string;
+    description?: string;
+    questions: GoogleFormQuestionDraft[];
+  }
+): Promise<GoogleFormDetail> {
+  const cleanTitle = input.title.trim();
+  const created = await workspaceRequest<{
+    formId: string;
+    info?: { title?: string; documentTitle?: string };
+    responderUri?: string;
+  }>('forms', accessToken, 'https://forms.googleapis.com/v1/forms', {
+    method: 'POST',
+    body: JSON.stringify({
+      info: {
+        title: cleanTitle,
+        documentTitle: cleanTitle,
+      },
+    }),
+  });
+
+  const requests = buildFormSetupBatchRequests(input.description, input.questions);
+  if (requests.length > 0) {
+    const safeFormId = encodeURIComponent(created.formId);
+    await workspaceRequest(
+      'forms',
+      accessToken,
+      `https://forms.googleapis.com/v1/forms/${safeFormId}:batchUpdate`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ requests }),
+      }
+    );
+  }
+
+  return readGoogleForm(accessToken, created.formId);
+}
+
+export async function addQuestionToGoogleForm(
+  accessToken: string,
+  rawFormId: string,
+  question: GoogleFormQuestionDraft,
+  insertIndex: number
+): Promise<GoogleFormDetail> {
+  const cleanId = extractGoogleFormId(rawFormId);
+  const safeFormId = encodeURIComponent(cleanId);
+  await workspaceRequest(
+    'forms',
+    accessToken,
+    `https://forms.googleapis.com/v1/forms/${safeFormId}:batchUpdate`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: [buildCreateQuestionItemRequest(question, insertIndex)],
+      }),
+    }
+  );
+  return readGoogleForm(accessToken, cleanId);
+}
+

@@ -7,6 +7,7 @@ import {
   Calendar,
   CheckCircle2,
   CheckSquare,
+  ClipboardList,
   Cloud,
   ExternalLink,
   FileSpreadsheet,
@@ -41,11 +42,14 @@ import {
   listClassroomCourses,
   listDriveFiles,
   listGoogleDocs,
+  listGoogleFormResponses,
+  listGoogleForms,
   listSpreadsheets,
   listTaskLists,
   listTasksInList,
   listUpcomingCalendarEvents,
   readGoogleDoc,
+  readGoogleForm,
   readSpreadsheet,
   sendChatMessage,
   trashDriveFile,
@@ -60,8 +64,11 @@ import {
   type GoogleChatSpace,
   type GoogleDocContent,
   type GoogleDocSummary,
+  type GoogleFormDetail,
+  type GoogleFormSummary,
   type GoogleTaskItem,
   type GoogleTaskList,
+  type ParsedFormResponse,
   type SpreadsheetDetail,
   type SpreadsheetSummary,
   type WorkspaceServiceKey,
@@ -80,6 +87,7 @@ import {
   type SyncedWorkspacePin,
 } from '../lib/firestoreSync';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { GoogleFormsWorkspacePanel } from './GoogleFormsWorkspacePanel';
 
 interface PendingConfirmation {
   title: string;
@@ -100,6 +108,7 @@ const SERVICE_TABS: Array<{
   { key: 'sheets', label: 'Google Sheets', shortLabel: 'Sheets', icon: <FileSpreadsheet className="w-4 h-4" /> },
   { key: 'calendar', label: 'Google Calendar', shortLabel: 'Calendar', icon: <Calendar className="w-4 h-4" /> },
   { key: 'docs', label: 'Google Docs', shortLabel: 'Docs', icon: <FileText className="w-4 h-4" /> },
+  { key: 'forms', label: 'Google Forms', shortLabel: 'Forms', icon: <ClipboardList className="w-4 h-4" /> },
   { key: 'tasks', label: 'Google Tasks', shortLabel: 'Tasks', icon: <CheckSquare className="w-4 h-4" /> },
   { key: 'chat', label: 'Google Chat', shortLabel: 'Chat', icon: <MessageSquare className="w-4 h-4" /> },
   { key: 'classroom', label: 'Google Classroom', shortLabel: 'Classroom', icon: <GraduationCap className="w-4 h-4" /> },
@@ -171,6 +180,11 @@ export const WorkspaceHubView: React.FC = () => {
   const [announcements, setAnnouncements] = useState<ClassroomAnnouncement[]>([]);
   const [announcementDraft, setAnnouncementDraft] = useState('');
 
+  // Forms state
+  const [formsList, setFormsList] = useState<GoogleFormSummary[]>([]);
+  const [selectedForm, setSelectedForm] = useState<GoogleFormDetail | null>(null);
+  const [formResponses, setFormResponses] = useState<ParsedFormResponse[]>([]);
+
   // Firestore real-time state
   const [pins, setPins] = useState<SyncedWorkspacePin[]>([]);
   const [notes, setNotes] = useState<SyncedRecoveryNote[]>([]);
@@ -215,6 +229,7 @@ export const WorkspaceHubView: React.FC = () => {
       'chat',
       'tasks',
       'classroom',
+      'forms',
     ]).catch((err) => {
       setFirestoreError(err instanceof Error ? err.message : 'Unable to initialize cloud profile.');
     });
@@ -291,6 +306,19 @@ export const WorkspaceHubView: React.FC = () => {
             const anns = await listClassroomAnnouncements(workspaceAccessToken, targetCourse);
             setAnnouncements(anns);
           }
+        } else if (tab === 'forms') {
+          const list = await listGoogleForms(workspaceAccessToken);
+          setFormsList(list);
+          if (list.length > 0 && !selectedForm) {
+            const detail = await readGoogleForm(workspaceAccessToken, list[0].id);
+            setSelectedForm(detail);
+            const responses = await listGoogleFormResponses(
+              workspaceAccessToken,
+              detail.formId,
+              detail.questions
+            );
+            setFormResponses(responses);
+          }
         }
       } catch (err) {
         handleApiError(err);
@@ -298,7 +326,15 @@ export const WorkspaceHubView: React.FC = () => {
         setBusy(false);
       }
     },
-    [workspaceAccessToken, driveQuery, selectedSheet, activeSpaceName, activeCourseId, handleApiError]
+    [
+      workspaceAccessToken,
+      driveQuery,
+      selectedSheet,
+      selectedForm,
+      activeSpaceName,
+      activeCourseId,
+      handleApiError,
+    ]
   );
 
   useEffect(() => {
@@ -425,8 +461,8 @@ export const WorkspaceHubView: React.FC = () => {
             Google Workspace &amp; Cloud Sync
           </h1>
           <p className="mt-1.5 text-sm text-[var(--text-secondary)] max-w-2xl">
-            Connect Drive, Sheets, Calendar, Docs, Tasks, Chat, and Classroom directly from your
-            browser, and keep pinned recovery files and private notes synced in real time with
+            Connect Drive, Sheets, Calendar, Docs, Forms, Tasks, Chat, and Classroom directly from
+            your browser, and keep pinned recovery files and private notes synced in real time with
             Firebase Firestore.
           </p>
         </div>
@@ -463,9 +499,9 @@ export const WorkspaceHubView: React.FC = () => {
             </div>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
               Click <strong>Sign in with Google</strong> to grant temporary in-memory access to your
-              Google Drive, Sheets, Calendar, Docs, Tasks, Chat, and Classroom. Tokens stay strictly
-              in memory (never saved to browser storage), and every create, edit, send, or delete
-              action asks for your confirmation first.
+              Google Drive, Sheets, Calendar, Docs, Forms, Tasks, Chat, and Classroom. Tokens stay
+              strictly in memory (never saved to browser storage), and every create, edit, send, or
+              delete action asks for your confirmation first.
             </p>
           </div>
           <div className="shrink-0">
@@ -1963,6 +1999,27 @@ export const WorkspaceHubView: React.FC = () => {
                 )}
               </div>
             </div>
+          )}
+
+          {/* TAB 8: GOOGLE FORMS */}
+          {activeTab === 'forms' && (
+            <GoogleFormsWorkspacePanel
+              hasWorkspaceAccess={hasWorkspaceAccess}
+              workspaceAccessToken={workspaceAccessToken}
+              houseName={house?.name || 'Creekside House'}
+              busy={busy}
+              setBusy={setBusy}
+              formsList={formsList}
+              setFormsList={setFormsList}
+              selectedForm={selectedForm}
+              setSelectedForm={setSelectedForm}
+              formResponses={formResponses}
+              setFormResponses={setFormResponses}
+              onApiError={handleApiError}
+              onPinItem={handlePinItem}
+              onRequestConfirm={setPendingConfirm}
+              showToast={showToast}
+            />
           )}
         </div>
 

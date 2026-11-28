@@ -56,7 +56,7 @@
     },
     "WorkspacePin": {
       "title": "WorkspacePin",
-      "description": "A pinned Google Workspace resource (Drive file, Sheet, Doc, Calendar event, Task, Chat space, or Classroom course) synced in real time via Firestore.",
+      "description": "A pinned Google Workspace resource (Drive file, Sheet, Doc, Form, Calendar event, Task, Chat space, or Classroom course) synced in real time via Firestore.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -67,7 +67,7 @@
         },
         "workspaceApp": {
           "type": "string",
-          "enum": ["drive", "sheets", "calendar", "docs", "chat", "tasks", "classroom"],
+          "enum": ["drive", "sheets", "calendar", "docs", "chat", "tasks", "classroom", "forms"],
           "maxLength": 32
         },
         "externalId": {
@@ -153,7 +153,7 @@
     },
     "/userProfiles/{userId}/workspacePins/{pinId}": {
       "schema": { "$ref": "#/entities/WorkspacePin" },
-      "description": "Real-time synced Google Workspace bookmarks (Drive, Sheets, Calendar, Docs, Chat, Tasks, Classroom) belonging strictly to userId."
+      "description": "Real-time synced Google Workspace bookmarks (Drive, Sheets, Calendar, Docs, Forms, Chat, Tasks, Classroom) belonging strictly to userId."
     },
     "/userProfiles/{userId}/recoveryNotes/{noteId}": {
       "schema": { "$ref": "#/entities/RecoveryNote" },

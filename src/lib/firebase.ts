@@ -17,7 +17,7 @@ export const db = getFirestore(
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const CHAT_CONFIG_CONSOLE_URL = `https://console.cloud.google.com/apis/api/chat.googleapis.com/hangouts-chat?project=${firebaseConfig.projectId}`;
 
-// Exact 31 user-delegated Google Workspace OAuth scopes registered in OAuth setup
+// Exact 34 user-delegated Google Workspace OAuth scopes registered in OAuth setup
 export const WORKSPACE_SCOPES = [
   // Google Drive
   'https://www.googleapis.com/auth/drive',
@@ -57,6 +57,10 @@ export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly',
   'https://www.googleapis.com/auth/classroom.rosters.readonly',
   'https://www.googleapis.com/auth/classroom.topics.readonly',
+  // Google Forms
+  'https://www.googleapis.com/auth/forms.body',
+  'https://www.googleapis.com/auth/forms.body.readonly',
+  'https://www.googleapis.com/auth/forms.responses.readonly',
 ] as const;
 
 export const googleAuthProvider = new GoogleAuthProvider();

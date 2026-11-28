@@ -40,7 +40,7 @@ test('Pillar 2: Document IDs and every schema property match firebase-blueprint.
   assert.match(rulesText, /data\.note\.size\(\) <= 600/);
   assert.match(
     rulesText,
-    /data\.workspaceApp in \['drive', 'sheets', 'calendar', 'docs', 'chat', 'tasks', 'classroom'\]/
+    /data\.workspaceApp in \['drive', 'sheets', 'calendar', 'docs', 'chat', 'tasks', 'classroom', 'forms'\]/
   );
 
   // Verify RecoveryNote required fields and bounds
