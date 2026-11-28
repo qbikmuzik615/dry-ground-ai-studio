@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarCheck, CheckCircle2, Loader2, Lock, Sparkles } from 'lucide-react';
+import {
+  CalendarCheck,
+  CheckCircle2,
+  Crosshair,
+  Loader2,
+  Lock,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { WEEKLY_CHECKIN_QUESTIONS } from '../data/handbookContent';
 import { apiFetch } from '../lib/api';
@@ -23,10 +31,12 @@ const MOOD_LABELS: Record<number, string> = {
 };
 
 export const CheckInView: React.FC = () => {
-  const { user, showToast } = useApp();
+  const { user, house, showToast } = useApp();
   const [history, setHistory] = useState<CheckinRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [sundayCheckingIn, setSundayCheckingIn] = useState(false);
+  const [sundayCheckedIn, setSundayCheckedIn] = useState(false);
   const [moodScore, setMoodScore] = useState<number>(4);
   const [answers, setAnswers] = useState<Record<string, string>>({
     q1: 'Yes',
@@ -59,6 +69,50 @@ export const CheckInView: React.FC = () => {
 
   const setAnswer = (id: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleSundayLiveCheckIn = async () => {
+    setSundayCheckingIn(true);
+    let gpsLat: number | null = null;
+    let gpsLng: number | null = null;
+
+    if (navigator.geolocation) {
+      await new Promise<void>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            gpsLat = Number(pos.coords.latitude.toFixed(6));
+            gpsLng = Number(pos.coords.longitude.toFixed(6));
+            resolve();
+          },
+          () => resolve(),
+          { timeout: 5000 }
+        );
+      });
+    }
+
+    try {
+      await apiFetch('/api/attendance', {
+        method: 'POST',
+        body: JSON.stringify({
+          fellowship: 'Other',
+          meetingName: `Live Sunday In-House Meeting — ${house?.name || 'Dry Ground'}`,
+          location: house ? `${house.address}, ${house.cityStateZip}` : 'Dry Ground Residence',
+          meetingDate: new Date().toISOString().slice(0, 10),
+          meetingTime: house?.houseMeetingSchedule || 'Sunday Evening',
+          topicOrSpeaker: 'Mandatory Weekly In-House Accountability & Fellowship',
+          chairName: house?.managerName || 'House Manager',
+          gpsLat,
+          gpsLng,
+          isSundayHouseMeeting: true,
+        }),
+      });
+      setSundayCheckedIn(true);
+      showToast('Live Sunday In-House Meeting check-in logged with House Manager.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to log Sunday meeting check-in.', 'error');
+    } finally {
+      setSundayCheckingIn(false);
+    }
   };
 
   const handleSuggestStressAction = async () => {
@@ -110,16 +164,17 @@ export const CheckInView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="eyebrow-label">Weekly Accountability · Due Sunday</div>
+          <div className="eyebrow-label">Live Sunday In-House Meeting + Private Reflection</div>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
             Weekly Check-In.
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-            All 16 questions from the Dry Ground Resident Handbook. Your written reflections remain
-            strictly private to you—staff only see whether a weekly check-in was submitted.
+            Every Sunday evening our homes gather live in person for house fellowship and
+            accountability. Check in for tonight’s live meeting and complete your private
+            16-question reflection right here in the app.
           </p>
         </div>
-        <div className="surface-card px-4 py-3 flex items-center gap-2.5 text-xs">
+        <div className="surface-card px-4 py-3 flex items-center gap-2.5 text-xs shrink-0">
           <Lock className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
           <div>
             <div className="font-semibold text-[var(--text-primary)]">Private Reflection Vault</div>
@@ -130,7 +185,67 @@ export const CheckInView: React.FC = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="surface-card p-6 space-y-6">
+      {/* Live Sunday In-House Meeting Card */}
+      <section className="surface-card p-5 sm:p-6 bg-gradient-to-br from-[var(--bg-surface)] to-[var(--tint-sage)]/55 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
+              <Users className="w-4 h-4" />
+              <span>Live Sunday In-House Meeting</span>
+            </div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold">
+              {house ? `${house.name} · ${house.houseMeetingSchedule}` : 'Weekly House Meeting · Sundays'}
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              Attendance is mandatory for all residents. Bring your signed weekly meeting sheet,
+              review next week’s chore rotation with {house?.managerName || 'your House Manager'},
+              and use your 16-question reflection below to prepare what you want to share.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={sundayCheckingIn || sundayCheckedIn}
+            onClick={handleSundayLiveCheckIn}
+            className="btn-primary px-4 py-3 text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            {sundayCheckingIn ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : sundayCheckedIn ? (
+              <CheckCircle2 className="w-4 h-4" />
+            ) : (
+              <Crosshair className="w-4 h-4" />
+            )}
+            <span>
+              {sundayCheckedIn
+                ? 'Checked In for Sunday Meeting'
+                : 'Check In to Live Sunday Meeting'}
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="rounded-xl bg-[var(--bg-surface)]/90 border border-[var(--border-subtle)] p-3">
+            <div className="font-semibold text-[var(--text-primary)]">1. Meeting Sheet Review</div>
+            <div className="text-[var(--text-muted)] mt-0.5">
+              Turn in signed sheets & verify GPS hashes with House Manager
+            </div>
+          </div>
+          <div className="rounded-xl bg-[var(--bg-surface)]/90 border border-[var(--border-subtle)] p-3">
+            <div className="font-semibold text-[var(--text-primary)]">2. House Care & Chores</div>
+            <div className="text-[var(--text-muted)] mt-0.5">
+              Review kitchen, bathroom, and yard rotation for the week ahead
+            </div>
+          </div>
+          <div className="rounded-xl bg-[var(--bg-surface)]/90 border border-[var(--border-subtle)] p-3">
+            <div className="font-semibold text-[var(--text-primary)]">3. Brotherhood Check-In</div>
+            <div className="text-[var(--text-muted)] mt-0.5">
+              Share wins, stressors, sponsor progress, and goals for next week
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <form onSubmit={handleSubmit} className="surface-card p-5 sm:p-6 space-y-6">
         {/* Mood Selector */}
         <div className="space-y-2 pb-4 border-b border-[var(--border-subtle)]">
           <label className="text-sm font-semibold block">How steady are you feeling this week?</label>
@@ -140,14 +255,14 @@ export const CheckInView: React.FC = () => {
                 key={score}
                 type="button"
                 onClick={() => setMoodScore(score)}
-                className={`py-2.5 px-2 rounded-xl border text-center transition ${
+                className={`py-2.5 px-1.5 sm:px-2 rounded-xl border text-center transition min-w-0 ${
                   moodScore === score
                     ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
                     : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
                 }`}
               >
                 <div className="font-mono-num text-sm font-bold">{score}</div>
-                <div className="text-[11px] truncate">{MOOD_LABELS[score]}</div>
+                <div className="text-[10px] sm:text-[11px] truncate">{MOOD_LABELS[score]}</div>
               </button>
             ))}
           </div>
@@ -165,7 +280,7 @@ export const CheckInView: React.FC = () => {
               </label>
 
               {q.type === 'yesno' && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {['Yes', 'No', 'In Progress'].map((opt) => (
                     <button
                       key={opt}
@@ -249,7 +364,7 @@ export const CheckInView: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
           <div className="text-xs text-[var(--text-muted)]">
-            Saved directly to your private account record.
+            Saved strictly to your private account record. Staff only see submission status.
           </div>
           <button
             type="submit"
@@ -261,7 +376,7 @@ export const CheckInView: React.FC = () => {
             ) : (
               <CalendarCheck className="w-4 h-4" />
             )}
-            <span>Save Weekly Check-In</span>
+            <span>Save Private 16-Question Check-In</span>
           </button>
         </div>
       </form>

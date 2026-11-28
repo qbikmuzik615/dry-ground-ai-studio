@@ -30,6 +30,11 @@ import {
 import { useApp } from '../context/AppContext';
 import type { ActiveView } from '../types/app';
 import type { UserRole } from '../utils/recoveryLogic';
+import {
+  getNotificationPermissionState as getNotificationPermission,
+  sendServerOrDeviceTestPush,
+  subscribeCurrentDeviceToPush,
+} from '../lib/notifications';
 import { BrandMark, PWAInstallButton } from './PWAControls';
 
 interface NavItem {
@@ -148,6 +153,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifPermission, setNotifPermission] = useState(() => getNotificationPermission());
 
   if (!user) return null;
 
@@ -162,14 +168,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const mobileTabs: Array<NavItem & { shortLabel?: string }> = isResident
     ? [
-        { ...RESIDENT_NAV[0], shortLabel: 'Today' },
-        { ...RESIDENT_NAV[1], shortLabel: 'Meetings' },
-        { ...RESIDENT_NAV[3], shortLabel: 'Coach' },
-        { ...RESIDENT_NAV[5], shortLabel: 'Guide' },
+        { ...(RESIDENT_NAV.find((n) => n.id === 'home') || RESIDENT_NAV[0]), shortLabel: 'Today' },
+        { ...(RESIDENT_NAV.find((n) => n.id === 'meetings') || RESIDENT_NAV[1]), shortLabel: 'Meetings' },
+        { ...(RESIDENT_NAV.find((n) => n.id === 'companion') || RESIDENT_NAV[3]), shortLabel: 'Coach' },
+        { ...(RESIDENT_NAV.find((n) => n.id === 'resources') || RESIDENT_NAV[6]), shortLabel: 'Guide' },
       ]
     : [
-        { ...navItems[0], shortLabel: 'Overview' },
-        { ...navItems[1], shortLabel: 'Roster' },
+        { ...(navItems.find((n) => n.id === 'staff-overview') || navItems[0]), shortLabel: 'Overview' },
+        { ...(navItems.find((n) => n.id === 'staff-roster') || navItems[1]), shortLabel: 'Roster' },
         { ...(navItems.find((n) => n.id === 'meetings') || navItems[2]), shortLabel: 'Meetings' },
         { ...(navItems.find((n) => n.id === 'rent') || navItems[3]), shortLabel: 'Ledger' },
       ].filter(Boolean);
@@ -330,6 +336,47 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       <X className="w-4 h-4" />
                     </button>
                   </div>
+
+                  {/* Phone / Device Notification Quick Control */}
+                  <div className="mt-2.5 p-2.5 rounded-xl bg-[var(--bg-subtle)]/70 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[var(--text-primary)]">Phone Alerts</div>
+                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        {notifPermission === 'granted'
+                          ? 'Active for rides, rent & meetings'
+                          : notifPermission === 'denied'
+                          ? 'Blocked in browser settings'
+                          : 'Enable push alerts on this device'}
+                      </div>
+                    </div>
+                    {notifPermission !== 'granted' && notifPermission !== 'unsupported' ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await subscribeCurrentDeviceToPush();
+                          setNotifPermission(getNotificationPermission());
+                          if (res.ok) {
+                            await sendServerOrDeviceTestPush();
+                          }
+                        }}
+                        className="btn-primary px-2.5 py-1.5 text-[11px] shrink-0"
+                      >
+                        Enable Push
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate('settings');
+                        }}
+                        className="btn-secondary px-2.5 py-1.5 text-[11px] shrink-0"
+                      >
+                        Manage
+                      </button>
+                    )}
+                  </div>
+
                   <div className="mt-2 max-h-72 overflow-y-auto divide-y divide-[var(--border-subtle)]">
                     {notifications.length === 0 ? (
                       <p className="py-6 text-center text-xs text-[var(--text-muted)]">
@@ -337,14 +384,37 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       </p>
                     ) : (
                       notifications.map((n) => (
-                        <div key={n.id} className="py-2.5">
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            const cat = (n.category || '').toLowerCase();
+                            const targetView: ActiveView =
+                              cat === 'rent'
+                                ? 'rent'
+                                : cat === 'meetings' || cat === 'attendance'
+                                ? 'meetings'
+                                : cat === 'rides' || cat === 'community' || cat === 'notice'
+                                ? 'community'
+                                : cat === 'intake' || cat === 'documents'
+                                ? 'intake'
+                                : cat === 'support' || cat === 'grievance'
+                                ? 'support'
+                                : user.role === 'resident'
+                                ? 'home'
+                                : 'staff-overview';
+                            navigate(targetView);
+                          }}
+                          className="w-full text-left py-2.5 hover:bg-[var(--bg-subtle)]/40 px-1 rounded-lg transition"
+                        >
                           <div className="text-xs font-semibold text-[var(--text-primary)]">
                             {n.title}
                           </div>
                           <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
                             {n.body}
                           </p>
-                        </div>
+                        </button>
                       ))
                     )}
                   </div>
@@ -356,7 +426,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               onClick={() => navigate('settings')}
               aria-label="Account and display settings"
-              className="h-10 pl-1.5 pr-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center gap-2 hover:bg-[var(--bg-subtle)] transition"
+              className="h-10 px-1.5 md:pl-1.5 md:pr-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center gap-2 hover:bg-[var(--bg-subtle)] transition"
             >
               <span className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] font-semibold text-xs flex items-center justify-center">
                 {user.displayName.charAt(0).toUpperCase()}

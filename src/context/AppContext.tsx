@@ -7,7 +7,15 @@ import {
   getWorkspaceAccessToken,
 } from '../lib/firebase';
 import { apiFetch, configureApiAuth } from '../lib/api';
-import type { ActiveView, ColorMode, HouseInfo, NotificationItem, ThemeFamily, UserProfile } from '../types/app';
+import type {
+  ActiveView,
+  ColorMode,
+  HomeViewStyle,
+  HouseInfo,
+  NotificationItem,
+  ThemeFamily,
+  UserProfile,
+} from '../types/app';
 import type { UserRole } from '../utils/recoveryLogic';
 
 interface ToastMessage {
@@ -30,9 +38,11 @@ interface AppContextValue {
   themeFamily: ThemeFamily;
   colorMode: ColorMode;
   fontScale: number;
+  homeViewStyle: HomeViewStyle;
   setThemeFamily: (family: ThemeFamily) => void;
   setColorMode: (mode: ColorMode) => void;
   setFontScale: (scale: number) => void;
+  setHomeViewStyle: (style: HomeViewStyle) => void;
   workspaceAccessToken: string | null;
   hasWorkspaceAccess: boolean;
   connectWorkspace: (forceConsent?: boolean) => Promise<void>;
@@ -66,6 +76,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [themeFamily, setThemeFamilyState] = useState<ThemeFamily>('haven');
   const [colorMode, setColorModeState] = useState<ColorMode>('light');
   const [fontScale, setFontScaleState] = useState<number>(100);
+  const [homeViewStyle, setHomeViewStyleState] = useState<HomeViewStyle>(() => {
+    try {
+      const saved = window.localStorage.getItem('dryground_home_view_style_v1') as HomeViewStyle | null;
+      if (saved && ['haven', 'focused', 'wellness', 'aurora'].includes(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'haven';
+  });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastSeq = useRef(1);
 
@@ -77,10 +96,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3600);
   }, []);
 
+  const setHomeViewStyle = useCallback((style: HomeViewStyle) => {
+    setHomeViewStyleState(style);
+    try {
+      window.localStorage.setItem('dryground_home_view_style_v1', style);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   // Apply theme family, light/dark class, and font scale to document root
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('theme-haven', 'theme-waypoint', 'theme-solace');
+    root.classList.remove(
+      'theme-haven',
+      'theme-clearview',
+      'theme-wellness',
+      'theme-aurora',
+      'theme-waypoint',
+      'theme-solace'
+    );
     root.classList.add(`theme-${themeFamily}`);
     if (colorMode === 'dark') {
       root.classList.add('dark');
@@ -89,6 +124,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     root.style.fontSize = `${fontScale}%`;
   }, [themeFamily, colorMode, fontScale]);
+
+  // Navigate when user clicks a background Web Push notification
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const handler = (event: MessageEvent) => {
+      if (event.data?.type === 'DRYGROUND_PUSH_NAVIGATE') {
+        const cat = String(event.data.category || '').toLowerCase();
+        if (cat === 'rent') setActiveView('rent');
+        else if (cat === 'meetings' || cat === 'attendance') setActiveView('meetings');
+        else if (cat === 'rides' || cat === 'community' || cat === 'notice') setActiveView('community');
+        else if (cat === 'intake' || cat === 'documents') setActiveView('intake');
+        else if (cat === 'support' || cat === 'grievance') setActiveView('support');
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handler);
+    return () => navigator.serviceWorker.removeEventListener('message', handler);
+  }, []);
 
   const loadSessionData = useCallback(async (roleHint?: UserRole) => {
     const data = await apiFetch<{
@@ -321,9 +373,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         themeFamily,
         colorMode,
         fontScale,
+        homeViewStyle,
         setThemeFamily,
         setColorMode,
         setFontScale,
+        setHomeViewStyle,
         workspaceAccessToken,
         hasWorkspaceAccess: Boolean(workspaceAccessToken),
         connectWorkspace,

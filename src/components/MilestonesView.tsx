@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, Download, Eye, EyeOff, Lock, Save } from 'lucide-react';
+import { Download, Eye, EyeOff, Lock, Save, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/api';
 import {
@@ -7,42 +7,8 @@ import {
   MilestoneChip,
   RECOVERY_MILESTONES,
 } from '../utils/recoveryLogic';
-
-const FINISH_STYLES: Record<
-  MilestoneChip['finish'],
-  { bg: string; ring: string; text: string; accent: string }
-> = {
-  copper: {
-    bg: 'linear-gradient(145deg, #c68452 0%, #8f4f28 100%)',
-    ring: '#e6b289',
-    text: '#fff8f2',
-    accent: '#f5d2b3',
-  },
-  silver: {
-    bg: 'linear-gradient(145deg, #b8c2c7 0%, #6f7c82 100%)',
-    ring: '#dfe6ea',
-    text: '#ffffff',
-    accent: '#eef3f5',
-  },
-  sage: {
-    bg: 'linear-gradient(145deg, #4b7d6c 0%, #1d4337 100%)',
-    ring: '#9ec4b5',
-    text: '#f5faf7',
-    accent: '#cbe3d9',
-  },
-  gold: {
-    bg: 'linear-gradient(145deg, #d7b15b 0%, #997224 100%)',
-    ring: '#f3d997',
-    text: '#fffcf2',
-    accent: '#fae9be',
-  },
-  obsidian: {
-    bg: 'linear-gradient(145deg, #323c42 0%, #11171a 100%)',
-    ring: '#93a6b0',
-    text: '#f5f8fa',
-    accent: '#c4d2d9',
-  },
-};
+import { buildFacebookShareUrl, DRY_GROUND_CONTACT } from '../utils/validation';
+import { RecoveryChipBadge } from './RecoveryChipBadge';
 
 export const MilestonesView: React.FC = () => {
   const { user, refreshProfile, showToast } = useApp();
@@ -51,6 +17,7 @@ export const MilestonesView: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const progress = computeMilestoneProgress(cleanDate || null);
+  const heroChip = progress.latestChip || RECOVERY_MILESTONES[0];
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,116 +46,198 @@ export const MilestonesView: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Warm Haven forest card background
+    // Haven forest backdrop
     const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
     grad.addColorStop(0, '#16362e');
     grad.addColorStop(1, '#0e241f');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1080, 1080);
 
-    // Subtle concentric circles
-    ctx.strokeStyle = 'rgba(238, 243, 234, 0.08)';
+    // Subtle concentric rings
+    ctx.strokeStyle = 'rgba(217, 232, 203, 0.1)';
     ctx.lineWidth = 2;
-    for (const r of [240, 340, 440]) {
+    for (const r of [255, 355, 455]) {
       ctx.beginPath();
-      ctx.arc(540, 470, r, 0, Math.PI * 2);
+      ctx.arc(540, 465, r, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Coin emblem
-    ctx.fillStyle = '#c68452';
-    if (chip.finish === 'silver') ctx.fillStyle = '#9aa8b0';
-    if (chip.finish === 'sage') ctx.fillStyle = '#3f7664';
-    if (chip.finish === 'gold') ctx.fillStyle = '#c89e42';
-    if (chip.finish === 'obsidian') ctx.fillStyle = '#242e33';
-
+    // Outer metallic/enamel stage rim
+    ctx.fillStyle = chip.outerRingHex;
     ctx.beginPath();
-    ctx.arc(540, 470, 185, 0, Math.PI * 2);
+    ctx.arc(540, 465, 212, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#f3e5c7';
-    ctx.lineWidth = 6;
+    // Stage gradient face
+    const faceGrad = ctx.createLinearGradient(340, 265, 740, 665);
+    faceGrad.addColorStop(0, chip.faceTopHex);
+    faceGrad.addColorStop(1, chip.faceBottomHex);
+    ctx.fillStyle = faceGrad;
     ctx.beginPath();
-    ctx.arc(540, 470, 165, 0, Math.PI * 2);
+    ctx.arc(540, 465, 196, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner medallion circle
+    ctx.strokeStyle = chip.triangleHex;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(540, 465, 168, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
+    // AA/NA-inspired equilateral triangle geometry inside the circle
+    ctx.strokeStyle = chip.triangleHex;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(540, 304);
+    ctx.lineTo(680, 548);
+    ctx.lineTo(400, 548);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Dry Ground sprout mark at apex
+    ctx.save();
+    ctx.translate(500, 336);
+    ctx.scale(0.42, 0.42);
+    ctx.strokeStyle = chip.triangleHex;
+    ctx.lineWidth = 13;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(95, 128);
+    ctx.bezierCurveTo(66, 113, 58, 86, 66, 57);
+    ctx.bezierCurveTo(92, 61, 107, 79, 101, 109);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(97, 126);
+    ctx.bezierCurveTo(132, 106, 141, 81, 131, 49);
+    ctx.bezierCurveTo(102, 59, 89, 80, 97, 106);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(96, 146);
+    ctx.lineTo(96, 99);
+    ctx.stroke();
+    ctx.restore();
+
+    // Stage duration text inside triangle
+    ctx.fillStyle = chip.textHex;
     ctx.textAlign = 'center';
-    ctx.font = 'bold 88px Georgia, serif';
-    ctx.fillText(chip.shortLabel, 540, 495);
+    ctx.font = 'bold 82px Georgia, serif';
+    ctx.fillText(chip.shortLabel, 540, 502);
 
-    ctx.font = '600 26px sans-serif';
-    ctx.fillStyle = '#dce8e1';
-    ctx.fillText('DRY GROUND RECOVERY · KEEPSAKE', 540, 140);
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillStyle = chip.triangleHex;
+    ctx.fillText('DRY GROUND · ONE DAY AT A TIME', 540, 588);
 
-    ctx.font = 'bold 58px Georgia, serif';
+    // Header & footer inscriptions
+    ctx.font = '700 24px sans-serif';
+    ctx.fillStyle = '#d9e8cb';
+    ctx.fillText('DRY GROUND RECOVERY · DIGITAL KEEPSAKE', 540, 126);
+
+    ctx.font = 'bold 56px Georgia, serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(chip.label, 540, 745);
+    ctx.fillText(`${chip.label} · ${chip.stageColorName}`, 540, 758);
 
-    ctx.font = 'italic 32px Georgia, serif';
+    ctx.font = 'italic 30px Georgia, serif';
     ctx.fillStyle = '#c5dbd0';
-    ctx.fillText(`"${chip.inscription}"`, 540, 810);
+    ctx.fillText(`"${chip.inscription}"`, 540, 822);
 
     ctx.font = '500 22px sans-serif';
     ctx.fillStyle = '#92b0a4';
     ctx.fillText(
-      `One day at a time · ${progress.daysSober} days · drygroundrecovery.com`,
+      `Standing firmly on Dry Ground · ${progress.daysSober} days · drygroundrecovery.com`,
       540,
-      960
+      965
     );
 
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `DryGround-Milestone-${chip.id}.png`;
+    a.download = `DryGround-Chip-${chip.id}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast(`Downloaded ${chip.label} keepsake card.`, 'success');
+    showToast(`Saved ${chip.label} (${chip.stageColorName}) chip card.`, 'success');
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="eyebrow-label">Private Personal Keepsakes</div>
-        <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
-          Recovery Chips & Milestones.
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-          Your sober date and milestone tokens are completely private—never displayed on house
-          leaderboards or shared with other residents.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow-label">Private Personal Keepsakes</div>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
+            Recovery Chips & Milestones.
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
+            Color-coded digital stage chips featuring the Dry Ground sprout emblem and classic
+            circle-and-triangle recovery geometry. Always private unless you choose to share.
+          </p>
+        </div>
+        <a
+          href={DRY_GROUND_CONTACT.facebookUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secondary px-4 py-2.5 text-xs sm:text-sm inline-flex items-center gap-2 shrink-0 self-start sm:self-auto"
+        >
+          <Share2 className="w-4 h-4 text-[var(--accent-primary)]" />
+          <span>Visit Dry Ground on Facebook</span>
+        </a>
       </div>
 
       {/* Private Progress & Clean Date Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 surface-card p-6 flex flex-col justify-between gap-5">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        <div className="lg:col-span-7 surface-card p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Self-Declared Recovery Time
               </div>
-              <div className="font-mono-num text-5xl font-bold text-[var(--accent-primary)] mt-2">
+              <div className="font-mono-num text-5xl font-bold text-[var(--accent-primary)] mt-1.5">
                 {cleanDate ? progress.daysSober : '—'}
               </div>
               <div className="text-sm text-[var(--text-secondary)] mt-1">
                 {cleanDate
-                  ? `days one day at a time · Since ${cleanDate}`
+                  ? `days standing on Dry Ground · Since ${cleanDate}`
                   : 'Add your clean date anytime — completely optional'}
               </div>
+              {cleanDate && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadShareCard(heroChip)}
+                    className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download Chip Card</span>
+                  </button>
+                  <a
+                    href={buildFacebookShareUrl(
+                      `Celebrating ${progress.daysSober} days in recovery (${heroChip.label} · ${heroChip.stageColorName} chip) with Dry Ground Recovery! One day at a time.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share Milestone on Facebook</span>
+                  </a>
+                </div>
+              )}
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
-              <Award className="w-6 h-6" />
+            <div className="flex flex-col items-center shrink-0">
+              <RecoveryChipBadge chip={heroChip} unlocked={Boolean(cleanDate && progress.latestChip)} size={124} />
+              <span className="mt-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                {heroChip.stageColorName}
+              </span>
             </div>
           </div>
 
           {cleanDate && progress.nextChip && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[var(--text-primary)]">
-                  Next keepsake: {progress.nextChip.label}
+                  Next stage chip: {progress.nextChip.label} ({progress.nextChip.stageColorName})
                 </span>
-                <span className="font-mono-num text-[var(--text-muted)]">
+                <span className="font-mono-num text-[var(--text-muted)] shrink-0">
                   {progress.daysUntilNext} days to go ({progress.progressPercent}%)
                 </span>
               </div>
@@ -204,16 +253,20 @@ export const MilestonesView: React.FC = () => {
           <div className="rounded-xl bg-[var(--bg-subtle)] p-3.5 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
             <Lock className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
             <span>
-              Dry Ground digital chips are original personal keepsakes and are not official AA, NA,
-              or CA medallions. Recovery is personal, not a competition.
+              Dry Ground digital chips are original personal keepsakes inspired by fellowship
+              medallion traditions and are not official AA, NA, or CA tokens. Recovery is personal,
+              never a house leaderboard.
             </span>
           </div>
         </div>
 
-        <form onSubmit={handleSave} className="lg:col-span-5 surface-card p-6 space-y-4">
+        <form onSubmit={handleSave} className="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4 min-w-0">
           <h2 className="font-serif-display text-lg font-semibold">Clean Date & Privacy</h2>
-          <div className="space-y-1.5">
-            <label htmlFor="clean-date-input" className="block text-xs font-semibold text-[var(--text-secondary)]">
+          <div className="space-y-1.5 min-w-0">
+            <label
+              htmlFor="clean-date-input"
+              className="block text-xs font-semibold text-[var(--text-secondary)]"
+            >
               Self-declared clean / sober date
             </label>
             <input
@@ -228,22 +281,22 @@ export const MilestonesView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCounter((v) => !v)}
-            className="w-full flex items-center justify-between rounded-xl border border-[var(--border-subtle)] px-3.5 py-3 text-left hover:bg-[var(--bg-subtle)] transition"
+            className="w-full flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] px-3.5 py-3 text-left hover:bg-[var(--bg-subtle)] transition"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
               {showCounter ? (
-                <Eye className="w-4 h-4 text-[var(--accent-primary)]" />
+                <Eye className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
               ) : (
-                <EyeOff className="w-4 h-4 text-[var(--text-muted)]" />
+                <EyeOff className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
               )}
-              <div>
-                <div className="text-xs font-semibold">Show counter on Home screen</div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold">Show chip on Home screen</div>
                 <div className="text-[11px] text-[var(--text-muted)]">
                   {showCounter ? 'Visible only to you on Today view' : 'Hidden from Home screen'}
                 </div>
               </div>
             </div>
-            <span className="text-xs font-semibold text-[var(--accent-primary)]">
+            <span className="text-xs font-semibold text-[var(--accent-primary)] shrink-0">
               {showCounter ? 'On' : 'Off'}
             </span>
           </button>
@@ -254,15 +307,17 @@ export const MilestonesView: React.FC = () => {
             className="btn-primary w-full py-2.5 text-sm flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            <span>{saving ? 'Saving...' : 'Save Clean Date Settings'}</span>
           </button>
         </form>
       </div>
 
-      {/* Metallic Keepsake Chip Gallery */}
+      {/* Stage-Colored Medallion Gallery */}
       <section className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-serif-display text-xl font-semibold">Your Keepsake Collection</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-serif-display text-xl font-semibold">
+            Stage-Colored Keepsake Collection
+          </h2>
           <span className="text-xs text-[var(--text-muted)] font-mono-num">
             {progress.unlocked.length} of {RECOVERY_MILESTONES.length} unlocked
           </span>
@@ -271,47 +326,48 @@ export const MilestonesView: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {RECOVERY_MILESTONES.map((chip) => {
             const isUnlocked = !!cleanDate && progress.daysSober >= chip.daysRequired;
-            const style = FINISH_STYLES[chip.finish];
             return (
               <div
                 key={chip.id}
                 className={`surface-card p-4 flex flex-col items-center text-center transition ${
-                  isUnlocked ? '' : 'opacity-60'
+                  isUnlocked ? '' : 'opacity-65'
                 }`}
               >
-                <div
-                  className="w-24 h-24 rounded-full flex flex-col items-center justify-center shadow-md relative"
-                  style={{
-                    background: isUnlocked ? style.bg : 'var(--bg-subtle)',
-                    border: `3px solid ${isUnlocked ? style.ring : 'var(--border-subtle)'}`,
-                    color: isUnlocked ? style.text : 'var(--text-muted)',
-                  }}
-                >
-                  <span className="font-serif-display text-2xl font-bold tracking-tight">
-                    {chip.shortLabel}
-                  </span>
-                  <span className="text-[9px] uppercase tracking-[0.14em] opacity-85 mt-0.5">
-                    Dry Ground
-                  </span>
-                </div>
+                <RecoveryChipBadge chip={chip} unlocked={isUnlocked} size={102} />
 
                 <div className="mt-3 font-semibold text-sm">{chip.label}</div>
-                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-warm)] mt-0.5">
+                  {chip.stageColorName}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-snug">
                   {chip.inscription}
                 </p>
 
                 {isUnlocked ? (
-                  <button
-                    type="button"
-                    onClick={() => downloadShareCard(chip)}
-                    className="mt-3 w-full btn-secondary py-1.5 px-2.5 text-[11px] flex items-center justify-center gap-1"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Save Card</span>
-                  </button>
+                  <div className="mt-3 w-full grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => downloadShareCard(chip)}
+                      className="btn-secondary py-1.5 px-2 text-[11px] flex items-center justify-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Save</span>
+                    </button>
+                    <a
+                      href={buildFacebookShareUrl(
+                        `Celebrating my ${chip.label} (${chip.stageColorName}) recovery milestone with Dry Ground Recovery!`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary py-1.5 px-2 text-[11px] flex items-center justify-center gap-1"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      <span>Post</span>
+                    </a>
+                  </div>
                 ) : (
                   <div className="mt-3 text-[11px] font-mono-num text-[var(--text-muted)]">
-                    {chip.daysRequired} days
+                    Unlocks at {chip.daysRequired}d
                   </div>
                 )}
               </div>

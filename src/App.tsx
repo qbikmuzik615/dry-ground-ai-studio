@@ -76,26 +76,29 @@ const AppContent: React.FC = () => {
     return <LoginScreen />;
   }
 
+  const isStaff = user.role !== 'resident';
+  const isAdmin = user.role === 'admin';
+
   const renderView = () => {
     switch (activeView) {
       case 'home':
-        return <ResidentHome />;
+        return isStaff ? <StaffOverviewView /> : <ResidentHome />;
       case 'meetings':
         return <MeetingsView />;
       case 'companion':
-        return <AICompanionView />;
+        return isStaff ? <StaffOverviewView /> : <AICompanionView />;
       case 'resources':
         return <ResourcesView />;
       case 'checkin':
-        return <CheckInView />;
+        return isStaff ? <StaffOverviewView /> : <CheckInView />;
       case 'milestones':
-        return <MilestonesView />;
+        return isStaff ? <StaffOverviewView /> : <MilestonesView />;
       case 'intake':
         return <IntakeDocumentsView />;
       case 'community':
         return <CommunityView />;
       case 'chores':
-        return <ChoresView />;
+        return isStaff ? <StaffRosterChoresView /> : <ChoresView />;
       case 'house':
         return <HouseView />;
       case 'rent':
@@ -105,17 +108,17 @@ const AppContent: React.FC = () => {
       case 'workspace':
         return <WorkspaceHubView />;
       case 'staff-overview':
-        return <StaffOverviewView />;
+        return isStaff ? <StaffOverviewView /> : <ResidentHome />;
       case 'staff-roster':
-        return <StaffRosterChoresView />;
+        return isStaff ? <StaffRosterChoresView /> : <ResidentHome />;
       case 'staff-reports':
-        return <StaffReportsView />;
+        return isStaff ? <StaffReportsView /> : <ResidentHome />;
       case 'staff-audit':
-        return <StaffAuditView />;
+        return isAdmin ? <StaffAuditView /> : isStaff ? <StaffOverviewView /> : <ResidentHome />;
       case 'settings':
         return <SettingsView />;
       default:
-        return user.role === 'resident' ? <ResidentHome /> : <StaffOverviewView />;
+        return isStaff ? <StaffOverviewView /> : <ResidentHome />;
     }
   };
 

@@ -69,14 +69,17 @@ export const LoginScreen: React.FC = () => {
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6a36e]">
             Structured Sober Living · Creekside · Whitaker · Benzing
           </p>
-          <h1 className="mt-4 font-serif-display text-4xl sm:text-5xl font-semibold leading-[1.08] tracking-tight text-[#f7f9f5]">
+          <h1 className="mt-4 font-serif-display text-3xl sm:text-5xl font-semibold leading-[1.08] tracking-tight text-[#f7f9f5]">
             A calm home base for standing on dry ground.
           </h1>
-          <p className="mt-5 text-base sm:text-lg text-[#c7dad2] leading-relaxed">
-            Built for Dry Ground Recovery Housing LLC — uniting intake agreements, verified
-            AA/NA/CA meeting maps, Nashville reentry guides, weekly accountability, private AI
-            voice & text support, Google Workspace tools, and house operations in one clear,
-            respectful place.
+          <blockquote className="mt-5 rounded-2xl bg-white/8 border border-white/12 p-4 text-sm sm:text-base text-[#dcebe3] italic leading-relaxed">
+            “By God’s grace and through the healing power of recovery, we have risen above the
+            flood of addiction and now stand firmly on Dry Ground.”
+          </blockquote>
+          <p className="mt-4 text-sm sm:text-base text-[#c7dad2] leading-relaxed">
+            Built for Dry Ground Recovery Housing LLC — uniting card-by-card intake & e-signatures,
+            live AA/NA/CA meeting maps & routing, Nashville reentry guides, Sunday house check-ins,
+            private AI voice & text support, and house operations.
           </p>
 
           <div className="mt-8 grid sm:grid-cols-3 gap-4 pt-6 border-t border-white/15 text-sm">
@@ -95,16 +98,35 @@ export const LoginScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#9cb8ad] relative z-10">
-          <span>One day at a time · Progress, not perfection.</span>
-          <a
-            href="https://www.drygroundrecovery.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-white"
-          >
-            drygroundrecovery.com
-          </a>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#9cb8ad] relative z-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <a href="tel:+16157073969" className="underline hover:text-white font-medium">
+              (615) 707-3969
+            </a>
+            <span>·</span>
+            <a href="mailto:info@drygroundrecovery.com" className="underline hover:text-white">
+              info@drygroundrecovery.com
+            </a>
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href="https://www.drygroundrecovery.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-white"
+            >
+              drygroundrecovery.com
+            </a>
+            <span>·</span>
+            <a
+              href="https://www.facebook.com/search/top?q=Dry%20Ground%20Recovery%20Nashville"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-white"
+            >
+              Facebook Community
+            </a>
+          </div>
         </div>
       </div>
 

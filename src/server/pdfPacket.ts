@@ -12,6 +12,7 @@ interface SignedPacketParams {
   signatureDataUrl: string;
   sha256Hash: string;
   includeId: boolean;
+  sectionInitials?: Record<string, string> | null;
   idUpload?: {
     fileName: string;
     mimeType: string;
@@ -61,10 +62,10 @@ export async function generateSignedPacketPdf(params: SignedPacketParams): Promi
 
   // Header band
   page.drawRectangle({ x: 0, y: height - 92, width, height: 92, color: forest });
-  page.drawText('DRY GROUND RECOVERY HOUSING LLC', {
+  page.drawText('DRY GROUND RECOVERY HOUSING LLC  |  (615) 707-3969  |  drygroundrecovery.com', {
     x: 44,
-    y: height - 42,
-    size: 10,
+    y: height - 40,
+    size: 9,
     font: sansBold,
     color: copper,
   });
@@ -105,7 +106,7 @@ export async function generateSignedPacketPdf(params: SignedPacketParams): Promi
   // Document text preview (flows across pages if long)
   const contentLines = wrapText(params.contentMarkdown.replace(/^#+\s*/gm, ''), 86);
   for (const line of contentLines.slice(0, 72)) {
-    if (y < 230) break;
+    if (y < 252) break;
     if (line === '') {
       y -= 8;
       continue;
@@ -121,8 +122,8 @@ export async function generateSignedPacketPdf(params: SignedPacketParams): Promi
   }
 
   // Signature & Audit Box at bottom of Page 1
-  const boxY = 48;
-  const boxH = 162;
+  const boxY = 44;
+  const boxH = 192;
   page.drawRectangle({
     x: 44,
     y: boxY,
@@ -133,7 +134,7 @@ export async function generateSignedPacketPdf(params: SignedPacketParams): Promi
     borderWidth: 1,
   });
 
-  page.drawText('ELECTRONIC SIGNATURE & AUDIT CERTIFICATE', {
+  page.drawText('ELECTRONIC SIGNATURE & SECTION INITIALS AUDIT CERTIFICATE', {
     x: 58,
     y: boxY + boxH - 20,
     size: 8.5,
@@ -163,13 +164,28 @@ export async function generateSignedPacketPdf(params: SignedPacketParams): Promi
     color: muted,
   });
 
+  const initialsEntries = Object.entries(params.sectionInitials || {});
+  if (initialsEntries.length > 0) {
+    const initialsSummary = initialsEntries
+      .map(([sec, val]) => `Sec ${sec}: ${val}`)
+      .join('  |  ')
+      .slice(0, 96);
+    page.drawText(`Section Initials: ${initialsSummary}`, {
+      x: 58,
+      y: boxY + boxH - 83,
+      size: 8,
+      font: mono,
+      color: forest,
+    });
+  }
+
   // Embed drawn PNG signature if valid
   if (params.signatureDataUrl.startsWith('data:image/png;base64,')) {
     try {
       const b64 = params.signatureDataUrl.replace(/^data:image\/png;base64,/, '');
       const pngBytes = Buffer.from(b64, 'base64');
       const sigImage = await pdfDoc.embedPng(pngBytes);
-      const dims = sigImage.scaleToFit(210, 54);
+      const dims = sigImage.scaleToFit(210, 52);
       page.drawImage(sigImage, {
         x: 58,
         y: boxY + 34,

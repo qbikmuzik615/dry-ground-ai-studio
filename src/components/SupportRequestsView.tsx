@@ -10,6 +10,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/api';
 import { getCurfewForTenure } from '../utils/recoveryLogic';
+import { formatUsPhone, isValidUsPhone } from '../utils/validation';
 
 interface RequestItem {
   id: number;
@@ -46,7 +47,8 @@ export const SupportRequestsView: React.FC = () => {
   const [subject, setSubject] = useState('');
   const [details, setDetails] = useState('');
   const [passDestination, setPassDestination] = useState('');
-  const [passContact, setPassContact] = useState('');
+  const [passContactName, setPassContactName] = useState('');
+  const [passContactPhone, setPassContactPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [responseDrafts, setResponseDrafts] = useState<Record<number, string>>({});
@@ -73,8 +75,14 @@ export const SupportRequestsView: React.FC = () => {
     try {
       const metadata: Record<string, string> = {};
       if (kind === 'overnight_pass') {
+        if (passContactPhone.trim() && !isValidUsPhone(passContactPhone)) {
+          showToast('Please enter a valid 10-digit emergency phone number for your overnight pass.', 'error');
+          setSubmitting(false);
+          return;
+        }
         if (passDestination.trim()) metadata.destination = passDestination.trim();
-        if (passContact.trim()) metadata.emergencyContact = passContact.trim();
+        if (passContactName.trim()) metadata.emergencyContact = passContactName.trim();
+        if (passContactPhone.trim()) metadata.emergencyPhone = formatUsPhone(passContactPhone);
       }
       await apiFetch('/api/requests', {
         method: 'POST',
@@ -88,7 +96,8 @@ export const SupportRequestsView: React.FC = () => {
       setSubject('');
       setDetails('');
       setPassDestination('');
-      setPassContact('');
+      setPassContactName('');
+      setPassContactPhone('');
       showToast(
         kind === 'grievance'
           ? 'Confidential grievance routed directly to Central Administration.'
@@ -161,7 +170,8 @@ export const SupportRequestsView: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Submit Form (visible to residents and also available for testing/filing) */}
+        {/* Resident Submit Form (Strictly walled off from Staff Triage Queue) */}
+        {!isStaff && (
         <form onSubmit={handleSubmit} className="lg:col-span-5 surface-card p-6 space-y-4">
           <h2 className="font-serif-display text-xl font-semibold flex items-center gap-2">
             <LifeBuoy className="w-5 h-5 text-[var(--accent-primary)]" />
@@ -184,7 +194,7 @@ export const SupportRequestsView: React.FC = () => {
           </div>
 
           {kind === 'overnight_pass' && (
-            <div className="rounded-xl bg-[var(--tint-amber)] p-3.5 text-xs text-[var(--text-secondary)] space-y-2">
+            <div className="rounded-xl bg-[var(--tint-amber)] p-3.5 text-xs text-[var(--text-secondary)] space-y-2.5">
               <div className="font-semibold text-[var(--text-primary)]">
                 Overnight Pass Policy · Your status:{' '}
                 {curfew.overnightPassEligible ? 'Eligible (30+ days)' : 'First 30 days (restricted)'}
@@ -200,13 +210,23 @@ export const SupportRequestsView: React.FC = () => {
                 placeholder="Destination city & address"
                 className="input-field"
               />
-              <input
-                type="text"
-                value={passContact}
-                onChange={(e) => setPassContact(e.target.value)}
-                placeholder="Emergency contact person & phone number"
-                className="input-field"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  value={passContactName}
+                  onChange={(e) => setPassContactName(e.target.value)}
+                  placeholder="Emergency contact name"
+                  className="input-field"
+                />
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={passContactPhone}
+                  onChange={(e) => setPassContactPhone(formatUsPhone(e.target.value))}
+                  placeholder="(615) 555-0144"
+                  className="input-field font-mono-num"
+                />
+              </div>
             </div>
           )}
 
@@ -253,9 +273,10 @@ export const SupportRequestsView: React.FC = () => {
             <span>{submitting ? 'Submitting...' : 'Submit'}</span>
           </button>
         </form>
+        )}
 
         {/* Queue / Submissions */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className={`${isStaff ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-3`}>
           <div className="flex items-baseline justify-between">
             <h2 className="font-serif-display text-xl font-semibold">
               {isStaff ? 'Active Triage Queue' : 'Your Requests & Status'}
@@ -276,7 +297,7 @@ export const SupportRequestsView: React.FC = () => {
               <div
                 key={req.id}
                 className={`surface-card p-5 space-y-3 ${
-                  req.confidential ? 'border-l-4 border-l-red-600' : ''
+                  req.confidential ? 'ring-1 ring-red-500/35 bg-red-500/[0.03]' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">

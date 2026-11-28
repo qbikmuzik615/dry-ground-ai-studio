@@ -1,20 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BellRing,
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
+  Download,
   FileSignature,
+  FileSpreadsheet,
   Plus,
   ScrollText,
+  Search,
+  Send,
   ShieldAlert,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../lib/api';
+import { apiFetch, downloadStaffReportCsv } from '../lib/api';
+import type {
+  AttendanceRecordExportRow,
+  ResidentActivityExportRow,
+} from '../utils/csvExport';
 import { formatCurrencyCents } from '../utils/recoveryLogic';
+import { formatUsPhone, isValidUsPhone, toTelHref } from '../utils/validation';
 
 interface StaffDashboardResponse {
   role: string;
@@ -81,12 +92,23 @@ interface AuditLogRow {
    1. STAFF OVERVIEW DASHBOARD
    =========================== */
 export const StaffOverviewView: React.FC = () => {
-  const { user, house, setActiveView, showToast } = useApp();
+  const { user, house, houses, setActiveView, showToast } = useApp();
   const [dash, setDash] = useState<StaffDashboardResponse | null>(null);
   const [residents, setResidents] = useState<ResidentRosterItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedHouseId, setSelectedHouseId] = useState<string>('all');
+  const [residentSearch, setResidentSearch] = useState('');
+
+  // Push Announcement Modal
+  const [pushModalOpen, setPushModalOpen] = useState(false);
+  const [pushTitle, setPushTitle] = useState('');
+  const [pushBody, setPushBody] = useState('');
+  const [pushCategory, setPushCategory] = useState<'announcement' | 'meeting' | 'operations' | 'urgent'>('announcement');
+  const [pushHouseId, setPushHouseId] = useState<string>('all');
+  const [sendingPush, setSendingPush] = useState(false);
 
   useEffect(() => {
+    if (!user || user.role === 'resident') return;
     void Promise.all([
       apiFetch<StaffDashboardResponse>('/api/dashboard'),
       apiFetch<{ residents: ResidentRosterItem[] }>('/api/residents'),
@@ -97,7 +119,22 @@ export const StaffOverviewView: React.FC = () => {
       })
       .catch((err) => showToast(err?.message || 'Unable to load operations overview.', 'error'))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, [showToast, user]);
+
+  const filteredResidents = useMemo(() => {
+    const q = residentSearch.trim().toLowerCase();
+    return residents.filter((r) => {
+      if (selectedHouseId !== 'all' && String(r.houseId) !== selectedHouseId) return false;
+      if (!q) return true;
+      return (
+        r.displayName.toLowerCase().includes(q) ||
+        r.houseName.toLowerCase().includes(q) ||
+        (r.bedLabel || '').toLowerCase().includes(q)
+      );
+    });
+  }, [residents, residentSearch, selectedHouseId]);
+
+  if (!user || user.role === 'resident') return null;
 
   const roleTitle =
     user?.role === 'admin'
@@ -105,6 +142,36 @@ export const StaffOverviewView: React.FC = () => {
       : user?.role === 'finance'
       ? 'Finance · Billing & Reconciliation'
       : `House Manager · ${house?.name || 'Assigned Residence'}`;
+
+  const handleSendPushAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pushTitle.trim() || !pushBody.trim()) return;
+    setSendingPush(true);
+    try {
+      await apiFetch('/api/push/broadcast', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: pushTitle.trim(),
+          body: pushBody.trim(),
+          category: pushCategory,
+          houseId:
+            user.role === 'manager'
+              ? user.houseId
+              : pushHouseId === 'all'
+              ? null
+              : Number(pushHouseId),
+        }),
+      });
+      setPushTitle('');
+      setPushBody('');
+      setPushModalOpen(false);
+      showToast('Announcement posted and push notifications dispatched.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to send announcement.', 'error');
+    } finally {
+      setSendingPush(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -119,6 +186,26 @@ export const StaffOverviewView: React.FC = () => {
             optional recovery chips.
           </p>
         </div>
+        {user.role !== 'manager' && houses.length > 0 && (
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="overview-house-filter" className="sr-only">
+              Filter by residence
+            </label>
+            <select
+              id="overview-house-filter"
+              value={selectedHouseId}
+              onChange={(e) => setSelectedHouseId(e.target.value)}
+              className="input-field sm:w-52 text-xs font-semibold"
+            >
+              <option value="all">All {houses.length} homes</option>
+              {houses.map((h) => (
+                <option key={h.id} value={String(h.id)}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* 4 Tinted Haven KPI Cards */}
@@ -193,18 +280,31 @@ export const StaffOverviewView: React.FC = () => {
       {/* Main Split: Roster Snapshot + Needs Attention / Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 surface-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <h2 className="font-serif-display text-lg font-semibold">
-              Residents ({residents.length})
-            </h2>
-            <button
-              type="button"
-              onClick={() => setActiveView('staff-roster')}
-              className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
-            >
-              <span>Full roster</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+          <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="font-serif-display text-lg font-semibold">
+                Residents ({filteredResidents.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveView('staff-roster')}
+                className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Full roster</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="relative sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={residentSearch}
+                onChange={(e) => setResidentSearch(e.target.value)}
+                placeholder="Search residents..."
+                aria-label="Search residents"
+                className="input-field pl-9 py-1.5 text-xs"
+              />
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
@@ -218,30 +318,53 @@ export const StaffOverviewView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
-                {residents.slice(0, 8).map((r) => (
-                  <tr key={r.id} className="hover:bg-[var(--bg-subtle)]/40">
-                    <td className="px-5 py-3 font-semibold whitespace-nowrap">{r.displayName}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">
-                      {r.houseName}
-                      {r.bedLabel ? ` · ${r.bedLabel}` : ''}
-                    </td>
-                    <td className="px-4 py-3 font-mono-num text-xs text-[var(--text-muted)] whitespace-nowrap">
-                      {r.moveInDate || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">
-                      {r.weeklyCheckinSubmitted ? (
-                        <span className="text-[var(--accent-primary)] font-semibold">
-                          Submitted
-                        </span>
-                      ) : (
-                        <span className="text-[var(--text-muted)]">Pending</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs uppercase font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                      {r.status.replace('_', ' ')}
+                {filteredResidents.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-6 text-center text-xs text-[var(--text-muted)]">
+                      No residents match the current search or house filter.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredResidents.slice(0, 8).map((r) => {
+                    const initials = r.displayName
+                      .split(/\s+/)
+                      .map((p) => p.charAt(0))
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase();
+                    return (
+                      <tr key={r.id} className="hover:bg-[var(--bg-subtle)]/40">
+                        <td className="px-5 py-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent-primary)] font-semibold text-[11px] flex items-center justify-center shrink-0">
+                              {initials}
+                            </span>
+                            <span className="font-semibold">{r.displayName}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-[var(--text-secondary)]">
+                          {r.houseName}
+                          {r.bedLabel ? ` · ${r.bedLabel}` : ''}
+                        </td>
+                        <td className="px-4 py-3 font-mono-num text-xs text-[var(--text-muted)] whitespace-nowrap">
+                          {r.moveInDate || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          {r.weeklyCheckinSubmitted ? (
+                            <span className="text-[var(--accent-primary)] font-semibold">
+                              Submitted
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-muted)]">Pending</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs uppercase font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                          {r.status.replace('_', ' ')}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -330,13 +453,22 @@ export const StaffOverviewView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveView('community')}
-                  className="btn-secondary w-full py-2.5 text-xs"
+                  onClick={() => setPushModalOpen(true)}
+                  className="btn-secondary w-full py-2.5 text-xs inline-flex items-center justify-center gap-1.5"
                 >
-                  Post House Announcement
+                  <BellRing className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span>Send Push Announcement</span>
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={() => setActiveView('staff-reports')}
+              className="btn-secondary w-full py-2.5 text-xs inline-flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <span>Export Reports (CSV)</span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveView('rent')}
@@ -347,6 +479,136 @@ export const StaffOverviewView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Push Announcement Modal */}
+      {pushModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="push-modal-title"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleSendPushAnnouncement}
+            className="surface-card w-full max-w-lg p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+              <h3 id="push-modal-title" className="font-serif-display text-xl font-semibold flex items-center gap-2">
+                <BellRing className="w-5 h-5 text-[var(--accent-primary)]" />
+                <span>Send Push Announcement</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPushModalOpen(false)}
+                aria-label="Close push announcement dialog"
+                className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Posts to the Community Bulletin and dispatches an immediate Web Push notification to
+              subscribed resident devices.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {user.role === 'admin' ? (
+                <div className="space-y-1">
+                  <label htmlFor="push-house-select" className="text-xs font-semibold">
+                    Target Residence
+                  </label>
+                  <select
+                    id="push-house-select"
+                    value={pushHouseId}
+                    onChange={(e) => setPushHouseId(e.target.value)}
+                    className="input-field text-xs"
+                  >
+                    <option value="all">All Nashville Homes</option>
+                    {houses.map((h) => (
+                      <option key={h.id} value={String(h.id)}>
+                        {h.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold">Target Residence</div>
+                  <div className="input-field text-xs bg-[var(--bg-subtle)]">
+                    {house?.name || 'Assigned Residence'}
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1">
+                <label htmlFor="push-cat-select" className="text-xs font-semibold">
+                  Category
+                </label>
+                <select
+                  id="push-cat-select"
+                  value={pushCategory}
+                  onChange={(e) =>
+                    setPushCategory(e.target.value as 'announcement' | 'meeting' | 'operations' | 'urgent')
+                  }
+                  className="input-field text-xs"
+                >
+                  <option value="announcement">Announcement</option>
+                  <option value="meeting">House Meeting Reminder</option>
+                  <option value="operations">House Operations</option>
+                  <option value="urgent">Urgent Notice</option>
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="push-title-input" className="text-xs font-semibold">
+                Alert Title
+              </label>
+              <input
+                id="push-title-input"
+                type="text"
+                required
+                minLength={3}
+                maxLength={120}
+                value={pushTitle}
+                onChange={(e) => setPushTitle(e.target.value)}
+                placeholder="e.g., Sunday 6:00 PM House Meeting Reminder"
+                className="input-field"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="push-body-input" className="text-xs font-semibold">
+                Message
+              </label>
+              <textarea
+                id="push-body-input"
+                required
+                minLength={5}
+                maxLength={400}
+                rows={3}
+                value={pushBody}
+                onChange={(e) => setPushBody(e.target.value)}
+                placeholder="Share clear timing, meeting details, or house updates..."
+                className="input-field"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPushModalOpen(false)}
+                className="btn-secondary px-4 py-2 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={sendingPush}
+                className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{sendingPush ? 'Sending...' : 'Send Push Alert'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Intake Workflow Strip */}
       <div className="surface-card p-5">
@@ -432,11 +694,18 @@ export const StaffRosterChoresView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!user || user.role === 'resident') return;
     void loadData();
-  }, []);
+  }, [user]);
+
+  if (!user || user.role === 'resident') return null;
 
   const handleAddResident = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newPhone.trim() && !isValidUsPhone(newPhone)) {
+      showToast('Enter a valid 10-digit US phone number, e.g. (615) 555-0199.', 'error');
+      return;
+    }
     try {
       await apiFetch('/api/residents', {
         method: 'POST',
@@ -445,7 +714,7 @@ export const StaffRosterChoresView: React.FC = () => {
           email: newEmail,
           houseId: newHouseId,
           bedLabel: newBed,
-          phone: newPhone,
+          phone: newPhone.trim() ? formatUsPhone(newPhone) : '',
         }),
       });
       setNewName('');
@@ -520,7 +789,15 @@ export const StaffRosterChoresView: React.FC = () => {
               <tr key={r.id}>
                 <td className="px-5 py-3">
                   <div className="font-semibold">{r.displayName}</div>
-                  <div className="text-xs text-[var(--text-muted)]">{r.phone || r.email}</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {r.phone ? (
+                      <a href={toTelHref(r.phone)} className="text-[var(--accent-primary)] hover:underline">
+                        {formatUsPhone(r.phone) || r.phone}
+                      </a>
+                    ) : (
+                      r.email
+                    )}
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-[var(--text-secondary)]">
                   {r.houseName} {r.bedLabel ? `· ${r.bedLabel}` : ''}
@@ -587,10 +864,11 @@ export const StaffRosterChoresView: React.FC = () => {
             </div>
             <input
               type="tel"
+              inputMode="tel"
               value={newPhone}
-              onChange={(e) => setNewPhone(e.target.value)}
-              placeholder="Phone number (optional)"
-              className="input-field"
+              onChange={(e) => setNewPhone(formatUsPhone(e.target.value))}
+              placeholder="Phone number (615) 555-0199"
+              className="input-field font-mono-num"
             />
             <button type="submit" className="btn-primary px-4 py-2 text-xs">
               Add Resident
@@ -608,7 +886,7 @@ export const StaffRosterChoresView: React.FC = () => {
               <select
                 value={choreAssigneeId}
                 onChange={(e) => setChoreAssigneeId(Number(e.target.value))}
-                className="input-field"
+                className="input-field min-w-0"
               >
                 {residents.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -621,7 +899,7 @@ export const StaffRosterChoresView: React.FC = () => {
                 required
                 value={choreDue}
                 onChange={(e) => setChoreDue(e.target.value)}
-                className="input-field"
+                className="input-field min-w-0"
               />
             </div>
             <input
@@ -676,37 +954,177 @@ export const StaffRosterChoresView: React.FC = () => {
    3. OPERATIONAL REPORTS VIEW
    =========================== */
 export const StaffReportsView: React.FC = () => {
-  const { showToast } = useApp();
+  const { user, house, houses, showToast } = useApp();
   const [byHouse, setByHouse] = useState<ReportHouseRow[]>([]);
+  const [activityRows, setActivityRows] = useState<ResidentActivityExportRow[]>([]);
+  const [attendanceRows, setAttendanceRows] = useState<AttendanceRecordExportRow[]>([]);
   const [openGrievances, setOpenGrievances] = useState<number | null>(null);
+  const [selectedHouseId, setSelectedHouseId] = useState<string>('all');
+  const [previewTab, setPreviewTab] = useState<'activity' | 'attendance'>('activity');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [exportingType, setExportingType] = useState<'combined' | 'activity' | 'attendance' | null>(null);
+
+  const numericHouseFilter =
+    user?.role === 'manager'
+      ? user.houseId
+      : selectedHouseId === 'all'
+      ? null
+      : Number(selectedHouseId);
 
   useEffect(() => {
-    apiFetch<{ byHouse: ReportHouseRow[]; openConfidentialGrievances: number | null }>('/api/reports')
+    if (!user || user.role === 'resident') return;
+    setLoading(true);
+    const query = numericHouseFilter ? `?houseId=${numericHouseFilter}` : '';
+    apiFetch<{
+      byHouse: ReportHouseRow[];
+      activityRows: ResidentActivityExportRow[];
+      attendanceRows: AttendanceRecordExportRow[];
+      openConfidentialGrievances: number | null;
+    }>(`/api/reports${query}`)
       .then((res) => {
         setByHouse(res.byHouse || []);
+        setActivityRows(res.activityRows || []);
+        setAttendanceRows(res.attendanceRows || []);
         setOpenGrievances(res.openConfidentialGrievances);
       })
       .catch((err) => showToast(err?.message || 'Unable to load reports.', 'error'))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, [numericHouseFilter, showToast, user]);
+
+  const filteredActivity = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return activityRows;
+    return activityRows.filter(
+      (r) =>
+        r.residentName.toLowerCase().includes(q) ||
+        r.houseName.toLowerCase().includes(q) ||
+        r.status.toLowerCase().includes(q)
+    );
+  }, [activityRows, searchQuery]);
+
+  const filteredAttendance = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return attendanceRows;
+    return attendanceRows.filter(
+      (a) =>
+        a.residentName.toLowerCase().includes(q) ||
+        a.meetingName.toLowerCase().includes(q) ||
+        a.fellowship.toLowerCase().includes(q) ||
+        a.houseName.toLowerCase().includes(q)
+    );
+  }, [attendanceRows, searchQuery]);
+
+  if (!user || user.role === 'resident') return null;
+
+  const handleExportCsv = async (type: 'combined' | 'activity' | 'attendance') => {
+    setExportingType(type);
+    try {
+      const fileName = await downloadStaffReportCsv(type, numericHouseFilter);
+      showToast(`Exported ${fileName}`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to export CSV file.', 'error');
+    } finally {
+      setExportingType(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="eyebrow-label">Compliance & Operations Reporting</div>
-        <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
-          House Reports.
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Occupancy, meeting sheet verification rates, and rent reconciliation by residence. Private
-          resident check-in journals are never included in operational reports.
-        </p>
+      {/* Header + CSV Export Action Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="eyebrow-label">Compliance & Operations Reporting</div>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
+            House Reports.
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
+            Occupancy, meeting sheet verification rates, and rent reconciliation by residence.
+            Private resident check-in journals and personal sobriety counters are never included in
+            operational reports or CSV exports.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {user.role !== 'manager' && houses.length > 0 ? (
+            <select
+              aria-label="Filter report by house"
+              value={selectedHouseId}
+              onChange={(e) => setSelectedHouseId(e.target.value)}
+              className="input-field w-auto min-w-[165px] py-2 text-xs font-semibold"
+            >
+              <option value="all">All {houses.length} Homes</option>
+              {houses.map((h) => (
+                <option key={h.id} value={String(h.id)}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs font-semibold text-[var(--text-secondary)] px-2">
+              Scope: {house?.name || 'Assigned Residence'}
+            </span>
+          )}
+
+          <button
+            type="button"
+            disabled={exportingType !== null}
+            onClick={() => handleExportCsv('combined')}
+            className="btn-primary px-4 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+          >
+            <Download className="w-4 h-4" />
+            <span>
+              {exportingType === 'combined'
+                ? 'Exporting CSV...'
+                : 'Export Activity & Attendance CSV'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Dedicated Single-Dataset CSV Exports */}
+      <div className="surface-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <FileSpreadsheet className="w-5 h-5 text-[var(--accent-primary)] shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
+              CSV Export Downloads
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Download spreadsheets formatted for Excel and Google Sheets ({activityRows.length}{' '}
+              resident activity rows · {attendanceRows.length} attendance records).
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={exportingType !== null}
+            onClick={() => handleExportCsv('activity')}
+            className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <span>
+              {exportingType === 'activity' ? 'Exporting...' : 'Resident Activity CSV'}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={exportingType !== null}
+            onClick={() => handleExportCsv('attendance')}
+            className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <span>
+              {exportingType === 'attendance' ? 'Exporting...' : 'Attendance Records CSV'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {openGrievances !== null && (
         <div className="surface-card p-4 flex items-center gap-3 bg-[var(--tint-lavender)] text-sm">
-          <ClipboardList className="w-5 h-5 text-[var(--accent-primary)]" />
+          <ClipboardList className="w-5 h-5 text-[var(--accent-primary)] shrink-0" />
           <span>
             Central Admin Confidential Grievance Queue:{' '}
             <strong className="font-mono-num">{openGrievances}</strong> open item(s).
@@ -717,42 +1135,201 @@ export const StaffReportsView: React.FC = () => {
       {loading ? (
         <div className="surface-card p-6 text-sm text-[var(--text-muted)]">Generating report...</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {byHouse.map((row) => (
-            <div key={row.houseId} className="surface-card p-5 space-y-4">
-              <div>
-                <h2 className="font-serif-display text-xl font-semibold">{row.houseName}</h2>
-                <div className="text-xs text-[var(--text-muted)]">{row.address}</div>
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {byHouse.map((row) => (
+              <div key={row.houseId} className="surface-card p-5 space-y-4">
+                <div>
+                  <h2 className="font-serif-display text-xl font-semibold">{row.houseName}</h2>
+                  <div className="text-xs text-[var(--text-muted)]">{row.address}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
+                    <div className="text-[var(--text-muted)]">Occupancy</div>
+                    <div className="font-mono-num text-lg font-bold mt-0.5">
+                      {row.residentCount}/{row.bedCapacity}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
+                    <div className="text-[var(--text-muted)]">Meeting Verified</div>
+                    <div className="font-mono-num text-lg font-bold mt-0.5">
+                      {row.verificationRate}%
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[var(--tint-sage)] p-3">
+                    <div className="text-[var(--text-muted)]">Rent Reconciled</div>
+                    <div className="font-mono-num text-base font-bold mt-0.5 text-[var(--accent-primary)]">
+                      {formatCurrencyCents(row.collectedCents)}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[var(--tint-amber)] p-3">
+                    <div className="text-[var(--text-muted)]">Outstanding</div>
+                    <div className="font-mono-num text-base font-bold mt-0.5">
+                      {formatCurrencyCents(row.outstandingCents)}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
-                  <div className="text-[var(--text-muted)]">Occupancy</div>
-                  <div className="font-mono-num text-lg font-bold mt-0.5">
-                    {row.residentCount}/{row.bedCapacity}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
-                  <div className="text-[var(--text-muted)]">Meeting Verified</div>
-                  <div className="font-mono-num text-lg font-bold mt-0.5">
-                    {row.verificationRate}%
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[var(--tint-sage)] p-3">
-                  <div className="text-[var(--text-muted)]">Rent Reconciled</div>
-                  <div className="font-mono-num text-base font-bold mt-0.5 text-[var(--accent-primary)]">
-                    {formatCurrencyCents(row.collectedCents)}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[var(--tint-amber)] p-3">
-                  <div className="text-[var(--text-muted)]">Outstanding</div>
-                  <div className="font-mono-num text-base font-bold mt-0.5">
-                    {formatCurrencyCents(row.outstandingCents)}
-                  </div>
-                </div>
+            ))}
+          </div>
+
+          {/* Interactive Preview Table of Exportable Activity & Attendance Data */}
+          <section className="surface-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-xl w-fit">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('activity')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    previewTab === 'activity'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  Resident Activity ({filteredActivity.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('attendance')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    previewTab === 'attendance'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  Attendance Records ({filteredAttendance.length})
+                </button>
+              </div>
+              <div className="relative sm:w-64">
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter rows before export..."
+                  aria-label="Filter report rows"
+                  className="input-field pl-9 py-1.5 text-xs"
+                />
               </div>
             </div>
-          ))}
-        </div>
+
+            {previewTab === 'activity' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead className="bg-[var(--bg-subtle)]/70 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr>
+                      <th className="px-5 py-3 whitespace-nowrap">Resident</th>
+                      <th className="px-4 py-3 whitespace-nowrap">House / Bed</th>
+                      <th className="px-4 py-3 whitespace-nowrap text-right">Meetings</th>
+                      <th className="px-4 py-3 whitespace-nowrap text-right">Chores</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Check-In</th>
+                      <th className="px-4 py-3 whitespace-nowrap text-right">Rent Reconciled</th>
+                      <th className="px-4 py-3 whitespace-nowrap text-right">Outstanding</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {filteredActivity.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-5 py-6 text-center text-xs text-[var(--text-muted)]">
+                          No resident activity rows found for this scope.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredActivity.map((r) => (
+                        <tr key={r.residentId} className="hover:bg-[var(--bg-subtle)]/40">
+                          <td className="px-5 py-3 font-semibold whitespace-nowrap">
+                            {r.residentName}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--text-secondary)] whitespace-nowrap">
+                            {r.houseName}
+                            {r.bedLabel ? ` · ${r.bedLabel}` : ''}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-right whitespace-nowrap">
+                            {r.meetingsVerified}/{r.meetingsLogged} ({r.verificationRatePct}%)
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-right whitespace-nowrap">
+                            {r.choresCompleted}/{r.choresAssigned}
+                          </td>
+                          <td className="px-4 py-3 text-xs whitespace-nowrap">
+                            {r.weeklyCheckinSubmitted ? (
+                              <span className="text-[var(--accent-primary)] font-semibold">
+                                Submitted
+                              </span>
+                            ) : (
+                              <span className="text-[var(--text-muted)]">Pending</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-right whitespace-nowrap text-[var(--accent-primary)]">
+                            {formatCurrencyCents(r.rentReconciledCents)}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-right whitespace-nowrap">
+                            {formatCurrencyCents(r.rentOutstandingCents)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead className="bg-[var(--bg-subtle)]/70 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr>
+                      <th className="px-5 py-3 whitespace-nowrap">Date & Time</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Resident</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Meeting</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Proof</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {filteredAttendance.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-5 py-6 text-center text-xs text-[var(--text-muted)]">
+                          No attendance records found for this scope.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredAttendance.slice(0, 30).map((a) => (
+                        <tr key={a.recordId} className="hover:bg-[var(--bg-subtle)]/40">
+                          <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
+                            {a.meetingDate} · {a.meetingTime}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="font-semibold">{a.residentName}</div>
+                            <div className="text-[11px] text-[var(--text-muted)]">{a.houseName}</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-semibold">
+                              {a.fellowship} · {a.meetingName}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)]">{a.location}</div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                            {a.gpsCheckedIn ? 'GPS' : 'Manual'} ·{' '}
+                            {a.chairSigned ? 'Signed' : 'No Sig'}
+                          </td>
+                          <td className="px-4 py-3 text-xs uppercase font-semibold whitespace-nowrap">
+                            <span
+                              className={
+                                a.status === 'verified'
+                                  ? 'text-[var(--accent-primary)]'
+                                  : 'text-[var(--accent-warm)]'
+                              }
+                            >
+                              {a.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
       )}
     </div>
   );
@@ -762,16 +1339,19 @@ export const StaffReportsView: React.FC = () => {
    4. ADMIN AUDIT TRAIL VIEW
    =========================== */
 export const StaffAuditView: React.FC = () => {
-  const { showToast } = useApp();
+  const { user, showToast } = useApp();
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!user || user.role !== 'admin') return;
     apiFetch<{ logs: AuditLogRow[] }>('/api/audit')
       .then((res) => setLogs(res.logs || []))
       .catch((err) => showToast(err?.message || 'Unable to load audit log.', 'error'))
       .finally(() => setLoading(false));
-  }, [showToast]);
+  }, [showToast, user]);
+
+  if (!user || user.role !== 'admin') return null;
 
   return (
     <div className="space-y-6">

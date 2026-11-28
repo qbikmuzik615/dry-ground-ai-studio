@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bus,
   Car,
   Hash,
   Lock,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/api';
+import { sendDeviceNotification } from '../lib/notifications';
 
 interface ChannelItem {
   id: number;
@@ -63,7 +65,7 @@ interface RideItem {
 }
 
 export const CommunityView: React.FC = () => {
-  const { user, houses, showToast } = useApp();
+  const { user, houses, setActiveView, showToast } = useApp();
   const isStaff = user?.role === 'admin' || user?.role === 'manager';
 
   const [tab, setTab] = useState<'chat' | 'notices' | 'rides'>('chat');
@@ -140,10 +142,19 @@ export const CommunityView: React.FC = () => {
       ws.onmessage = (evt) => {
         try {
           const data = JSON.parse(evt.data);
-          if (data.type === 'chat_message' && data.channelId === activeChannelId && data.message) {
-            setMessages((prev) =>
-              prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
-            );
+          if (data.type === 'chat_message' && data.message) {
+            if (data.channelId === activeChannelId) {
+              setMessages((prev) =>
+                prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+              );
+            }
+            if (data.message.senderId !== user?.id && document.hidden) {
+              void sendDeviceNotification(
+                `Dry Ground Message · ${data.message.senderName}`,
+                String(data.message.body || '').slice(0, 140),
+                `chat-${data.message.id}`
+              );
+            }
           }
         } catch {
           // ignore malformed frames
@@ -452,8 +463,8 @@ export const CommunityView: React.FC = () => {
                 />
               </div>
               {user?.role === 'admin' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1 min-w-0">
                     <label className="text-xs font-semibold">Audience</label>
                     <select
                       value={noticeScope}
@@ -528,8 +539,21 @@ export const CommunityView: React.FC = () => {
               Peer rides are voluntary resident-to-resident carpools and are not guaranteed housing
               transportation.
             </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
+            <div className="rounded-xl bg-[var(--tint-sage)] p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                <Bus className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <span>Need a ride to the bus stop? Use your free House Wi-Fi + WeGo Link Uber voucher.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveView('resources')}
+                className="font-semibold text-[var(--accent-primary)] hover:underline shrink-0"
+              >
+                Open Free Uber →
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold">Type</label>
                 <select
                   value={rideKind}
@@ -540,7 +564,7 @@ export const CommunityView: React.FC = () => {
                   <option value="request">Requesting a Ride</option>
                 </select>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold">Visibility</label>
                 <select
                   value={rideVisibility}
@@ -574,8 +598,8 @@ export const CommunityView: React.FC = () => {
                 className="input-field"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold">Departure Time</label>
                 <input
                   type="text"
@@ -586,7 +610,7 @@ export const CommunityView: React.FC = () => {
                   className="input-field"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <label className="text-xs font-semibold">Open Seats</label>
                 <input
                   type="number"
@@ -594,7 +618,7 @@ export const CommunityView: React.FC = () => {
                   max={7}
                   value={seatsTotal}
                   onChange={(e) => setSeatsTotal(Number(e.target.value))}
-                  className="input-field"
+                  className="input-field font-mono-num"
                 />
               </div>
             </div>

@@ -1,7 +1,8 @@
 import type { UserRole } from '../utils/recoveryLogic';
 
-export type ThemeFamily = 'haven' | 'waypoint' | 'solace';
+export type ThemeFamily = 'haven' | 'clearview' | 'wellness' | 'aurora' | 'waypoint' | 'solace';
 export type ColorMode = 'light' | 'dark';
+export type HomeViewStyle = 'haven' | 'focused' | 'wellness' | 'aurora';
 
 export type ActiveView =
   | 'home'

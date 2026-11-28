@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  BarChart3,
   Bookmark,
   Calendar,
   CheckCircle2,
@@ -23,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiFetch } from '../lib/api';
 import { CHAT_CONFIG_CONSOLE_URL } from '../lib/firebase';
 import {
   appendSpreadsheetRow,
@@ -453,7 +455,7 @@ export const WorkspaceHubView: React.FC = () => {
 
       {/* Connection Banner when Workspace token is not yet active */}
       {!hasWorkspaceAccess && (
-        <div className="surface-card p-5 sm:p-6 border-l-4 border-l-[var(--accent-primary)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="surface-card p-5 sm:p-6 bg-[var(--tint-sage)]/45 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Cloud className="w-4 h-4 text-[var(--accent-primary)]" />
@@ -937,6 +939,105 @@ export const WorkspaceHubView: React.FC = () => {
                 )}
               </div>
 
+              {/* Staff Analytics Export to Google Sheets */}
+              {user && user.role !== 'resident' && (
+                <div className="surface-card p-5 bg-[var(--tint-sage)]/55 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-[var(--accent-primary)]" />
+                      <span>Export Dry Ground Analytics Dashboard to Google Sheets</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Creates a live spreadsheet populated with Creekside, Whitaker, and Benzing
+                      occupancy, meeting verification rates, reconciled rent, and outstanding
+                      balances for charts & board reporting.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!hasWorkspaceAccess || busy}
+                    onClick={() =>
+                      setPendingConfirm({
+                        title: 'Export Dry Ground Analytics to Google Sheets?',
+                        serviceLabel: 'Google Sheets',
+                        description:
+                          'Create a new Google Spreadsheet containing current occupancy, meeting verification rates, and rent reconciliation totals across your authorized Dry Ground residences.',
+                        confirmLabel: 'Export Analytics Sheet',
+                        onConfirm: async () => {
+                          if (!workspaceAccessToken) return;
+                          const today = new Date().toISOString().slice(0, 10);
+                          const reportRes = await apiFetch<{
+                            byHouse: Array<{
+                              houseName: string;
+                              residentCount: number;
+                              bedCapacity: number;
+                              meetingsLogged: number;
+                              meetingsVerified: number;
+                              verificationRate: number;
+                              collectedCents: number;
+                              outstandingCents: number;
+                            }>;
+                          }>('/api/reports');
+                          const rows = reportRes.byHouse || [];
+                          const firstRow = rows[0]
+                            ? [
+                                today,
+                                rows[0].houseName,
+                                `${rows[0].residentCount}/${rows[0].bedCapacity}`,
+                                `${rows[0].meetingsVerified}/${rows[0].meetingsLogged} (${rows[0].verificationRate}%)`,
+                                `$${(rows[0].collectedCents / 100).toFixed(2)}`,
+                                `$${(rows[0].outstandingCents / 100).toFixed(2)}`,
+                              ]
+                            : [today, 'All Houses', '0/0', '0/0 (0%)', '$0.00', '$0.00'];
+
+                          const created = await createRecoverySpreadsheet(
+                            workspaceAccessToken,
+                            `Dry Ground Analytics Dashboard — ${today}`,
+                            [
+                              'Report Date',
+                              'Residence',
+                              'Occupancy',
+                              'Meetings Verified',
+                              'Rent Reconciled',
+                              'Outstanding Balance',
+                            ],
+                            firstRow
+                          );
+
+                          for (const r of rows.slice(1)) {
+                            await appendSpreadsheetRow(
+                              workspaceAccessToken,
+                              created.spreadsheetId,
+                              'Recovery Log',
+                              [
+                                today,
+                                r.houseName,
+                                `${r.residentCount}/${r.bedCapacity}`,
+                                `${r.meetingsVerified}/${r.meetingsLogged} (${r.verificationRate}%)`,
+                                `$${(r.collectedCents / 100).toFixed(2)}`,
+                                `$${(r.outstandingCents / 100).toFixed(2)}`,
+                              ]
+                            );
+                          }
+
+                          showToast(`Exported analytics to "${created.title}".`, 'success');
+                          await loadTabData('sheets');
+                          const detail = await readSpreadsheet(
+                            workspaceAccessToken,
+                            created.spreadsheetId
+                          );
+                          setSelectedSheet(detail);
+                        },
+                      })
+                    }
+                    className="btn-primary px-4 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>Export Analytics Sheet</span>
+                  </button>
+                </div>
+              )}
+
               {/* Create New Spreadsheet */}
               <div className="surface-card p-5 space-y-3">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -1115,25 +1216,34 @@ export const WorkspaceHubView: React.FC = () => {
                     className="input-field text-sm"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <input
-                    type="date"
-                    value={evDate}
-                    onChange={(e) => setEvDate(e.target.value)}
-                    className="input-field text-sm"
-                  />
-                  <input
-                    type="time"
-                    value={evStartTime}
-                    onChange={(e) => setEvStartTime(e.target.value)}
-                    className="input-field text-sm"
-                  />
-                  <input
-                    type="time"
-                    value={evEndTime}
-                    onChange={(e) => setEvEndTime(e.target.value)}
-                    className="input-field text-sm"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Date</label>
+                    <input
+                      type="date"
+                      value={evDate}
+                      onChange={(e) => setEvDate(e.target.value)}
+                      className="input-field text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Start</label>
+                    <input
+                      type="time"
+                      value={evStartTime}
+                      onChange={(e) => setEvStartTime(e.target.value)}
+                      className="input-field text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">End</label>
+                    <input
+                      type="time"
+                      value={evEndTime}
+                      onChange={(e) => setEvEndTime(e.target.value)}
+                      className="input-field text-sm"
+                    />
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -1508,19 +1618,19 @@ export const WorkspaceHubView: React.FC = () => {
                     Fill weekly accountability task
                   </button>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input
                     type="text"
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="Task title"
-                    className="input-field sm:col-span-2 text-sm"
+                    className="input-field sm:col-span-2 text-sm min-w-0"
                   />
                   <input
                     type="date"
                     value={newTaskDue}
                     onChange={(e) => setNewTaskDue(e.target.value)}
-                    className="input-field text-sm"
+                    className="input-field text-sm min-w-0"
                   />
                 </div>
                 <input

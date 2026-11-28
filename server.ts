@@ -35,6 +35,7 @@ async function startServer() {
 
   server.on('upgrade', (request, socket, head) => {
     const urlPath = (request.url || '').split('?')[0];
+    const wsProtocol = request.headers['sec-websocket-protocol'];
     if (urlPath === '/ws/live') {
       liveWss.handleUpgrade(request, socket, head, (ws) => {
         liveWss.emit('connection', ws, request);
@@ -43,6 +44,12 @@ async function startServer() {
       communityWss.handleUpgrade(request, socket, head, (ws) => {
         communityWss.emit('connection', ws, request);
       });
+    } else if (
+      urlPath === '/__vite_hmr' &&
+      (wsProtocol === 'vite-hmr' || wsProtocol === 'vite-ping')
+    ) {
+      // Handled by Vite's attached WebSocket listener on this HTTP server
+      return;
     } else {
       socket.destroy();
     }
@@ -58,7 +65,14 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: {
+          server,
+          path: '/__vite_hmr',
+        },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);

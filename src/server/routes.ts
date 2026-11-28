@@ -34,6 +34,21 @@ import {
   UserRole,
 } from '../utils/recoveryLogic.ts';
 import { generateSignedPacketPdf } from './pdfPacket.ts';
+import {
+  AttendanceRecordExportRow,
+  buildAttendanceRecordsCsv,
+  buildCombinedStaffReportCsv,
+  buildResidentActivityCsv,
+  isSafePushEndpointUrl,
+  ResidentActivityExportRow,
+} from '../utils/csvExport.ts';
+import {
+  countUserPushSubscriptions,
+  getPublicVapidInfo,
+  removePushSubscription,
+  savePushSubscription,
+  sendPushToUser,
+} from './push.ts';
 
 function sanitizeUser(u: typeof users.$inferSelect) {
   return {
@@ -64,6 +79,53 @@ function sanitizeUser(u: typeof users.$inferSelect) {
   };
 }
 
+const PROOF_DELIMITER = '\n__DGR_PROOF__:';
+const RECEIPT_DELIMITER = ' ||PROOF_ID:';
+
+interface AttendanceProofMeta {
+  verificationHash: string;
+  gpsLat: number | null;
+  gpsLng: number | null;
+  distanceMiles: number | null;
+  hasChairSignature: boolean;
+  isSundayHouseMeeting: boolean;
+  capturedAt: string;
+}
+
+function encodeAttendanceTopic(topic: string, meta: AttendanceProofMeta): string {
+  return `${topic.trim()}${PROOF_DELIMITER}${JSON.stringify(meta)}`;
+}
+
+function parseAttendanceTopic(raw: string | null): { topic: string; proof: AttendanceProofMeta | null } {
+  if (!raw) return { topic: '', proof: null };
+  const idx = raw.indexOf(PROOF_DELIMITER);
+  if (idx === -1) return { topic: raw, proof: null };
+  const topic = raw.slice(0, idx).trim();
+  try {
+    const parsed = JSON.parse(raw.slice(idx + PROOF_DELIMITER.length)) as AttendanceProofMeta;
+    return { topic, proof: parsed };
+  } catch {
+    return { topic, proof: null };
+  }
+}
+
+function encodeInvoiceReference(reference: string, uploadId?: number | null): string {
+  const clean = reference.trim();
+  return uploadId ? `${clean}${RECEIPT_DELIMITER}${uploadId}` : clean;
+}
+
+function parseInvoiceReference(raw: string | null): { reference: string | null; receiptUploadId: number | null } {
+  if (!raw) return { reference: null, receiptUploadId: null };
+  const idx = raw.indexOf(RECEIPT_DELIMITER);
+  if (idx === -1) return { reference: raw, receiptUploadId: null };
+  const ref = raw.slice(0, idx).trim();
+  const idNum = Number(raw.slice(idx + RECEIPT_DELIMITER.length).trim());
+  return {
+    reference: ref || null,
+    receiptUploadId: Number.isFinite(idNum) && idNum > 0 ? idNum : null,
+  };
+}
+
 function validateUploadMagicBytes(mimeType: string, buf: Buffer): boolean {
   if (buf.length < 4 || buf.length > 8 * 1024 * 1024) return false;
   if (mimeType === 'application/pdf') {
@@ -75,11 +137,89 @@ function validateUploadMagicBytes(mimeType: string, buf: Buffer): boolean {
   if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
     return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   }
+  if (mimeType === 'image/webp') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
   return false;
 }
 
 export function createApiRouter(broadcastMessage: (payload: Record<string, unknown>) => void): Router {
   const router = Router();
+
+  async function createUserNotification(params: {
+    userId: number;
+    title: string;
+    body: string;
+    category?: string;
+    linkView?: string;
+  }) {
+    try {
+      const inserted = await db
+        .insert(notifications)
+        .values({
+          userId: params.userId,
+          title: params.title.slice(0, 140),
+          body: params.body.slice(0, 400),
+          category: params.category || params.linkView || 'general',
+          read: false,
+        })
+        .returning();
+      broadcastMessage({
+        type: 'notification',
+        userId: params.userId,
+        notification: inserted[0],
+      });
+      // Also dispatch real Web Push to any subscribed PWA devices for this user
+      void sendPushToUser(params.userId, {
+        title: params.title,
+        body: params.body,
+        category: params.category || params.linkView || 'general',
+        tag: `dryground-${params.category || 'alert'}`,
+        url: '/',
+      });
+    } catch (err) {
+      console.error('Notification write error:', err);
+    }
+  }
+
+  async function notifyUsersByRole(params: {
+    roles: UserRole[];
+    houseId?: number | null;
+    excludeUserId?: number;
+    title: string;
+    body: string;
+    category?: string;
+    linkView?: string;
+  }) {
+    try {
+      const candidates = await db.select().from(users);
+      const targets = candidates.filter((u) => {
+        if (!params.roles.includes(u.role as UserRole)) return false;
+        if (params.excludeUserId && u.id === params.excludeUserId) return false;
+        if (params.houseId && u.role !== 'admin' && u.role !== 'finance' && u.houseId !== params.houseId) {
+          return false;
+        }
+        return true;
+      });
+      await Promise.all(
+        targets.map((t) =>
+          createUserNotification({
+            userId: t.id,
+            title: params.title,
+            body: params.body,
+            category: params.category,
+            linkView: params.linkView,
+          })
+        )
+      );
+    } catch (err) {
+      console.error('Bulk notification error:', err);
+    }
+  }
 
   // Current user + house profile
   router.get('/me', requireAuth, async (req: AuthRequest, res) => {
@@ -146,7 +286,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
       sponsorPhone: z.string().max(40).optional(),
       homeGroup: z.string().max(120).optional(),
       employmentStatus: z.string().max(120).optional(),
-      themeFamily: z.enum(['haven', 'waypoint', 'solace']).optional(),
+      themeFamily: z.enum(['haven', 'clearview', 'wellness', 'aurora', 'waypoint', 'solace']).optional(),
       colorMode: z.enum(['light', 'dark']).optional(),
       fontScale: z.number().int().min(100).max(150).optional(),
     });
@@ -573,6 +713,17 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
           authorId: me.id,
         })
         .returning();
+
+      void notifyUsersByRole({
+        roles: ['resident', 'manager'],
+        houseId: effectiveScope === 'house' ? effectiveHouseId : null,
+        excludeUserId: me.id,
+        title: `House Notice: ${parsed.data.title}`,
+        body: parsed.data.body.slice(0, 180),
+        category: parsed.data.category === 'urgent' ? 'urgent' : 'notice',
+        linkView: 'community',
+      });
+
       return res.status(201).json({ notice: inserted[0] });
     } catch (err) {
       console.error('POST /api/notices failed:', err);
@@ -636,6 +787,17 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
           ...parsed.data,
         })
         .returning();
+
+      void notifyUsersByRole({
+        roles: ['resident', 'manager'],
+        houseId: parsed.data.visibility === 'house_only' ? me.houseId : null,
+        excludeUserId: me.id,
+        title: parsed.data.rideKind === 'request' ? `Ride Requested by ${me.displayName}` : `Carpool Offer: ${parsed.data.destination}`,
+        body: `${parsed.data.originArea} → ${parsed.data.destination} (${parsed.data.departAt})`,
+        category: 'ride',
+        linkView: 'community',
+      });
+
       return res.status(201).json({ ride: created[0] });
     } catch (err) {
       console.error('POST /api/rides failed:', err);
@@ -653,12 +815,30 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
       const already = currentMembers.find((m) => m.userId === me.id);
       if (already) {
         await db.delete(rideMembers).where(eq(rideMembers.id, already.id));
+        if (existingRide[0].driverId !== me.id) {
+          void createUserNotification({
+            userId: existingRide[0].driverId,
+            title: 'Ride Seat Updated',
+            body: `${me.displayName} released their seat for ${existingRide[0].destination}.`,
+            category: 'ride',
+            linkView: 'community',
+          });
+        }
         return res.json({ joined: false });
       }
       if (currentMembers.length >= existingRide[0].seatsTotal) {
         return res.status(400).json({ error: 'All seats are already taken.' });
       }
       await db.insert(rideMembers).values({ rideId, userId: me.id });
+      if (existingRide[0].driverId !== me.id) {
+        void createUserNotification({
+          userId: existingRide[0].driverId,
+          title: 'Ride Seat Claimed',
+          body: `${me.displayName} joined your ride to ${existingRide[0].destination} (${existingRide[0].departAt}).`,
+          category: 'ride',
+          linkView: 'community',
+        });
+      }
       return res.json({ joined: true });
     } catch (err) {
       console.error('POST /api/rides/:id/join failed:', err);
@@ -793,6 +973,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
       signatureDataUrl: z.string().min(20).max(500000),
       consentChecked: z.literal(true),
       includeIdInPacket: z.boolean().optional().default(false),
+      sectionInitials: z.record(z.string(), z.string().max(6)).optional(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
@@ -805,8 +986,11 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         return res.status(404).json({ error: 'Published document not found.' });
       }
       const signedAt = new Date();
+      const initialsDigest = parsed.data.sectionInitials
+        ? JSON.stringify(parsed.data.sectionInitials)
+        : '';
       const sha256Hash = computeSha256(
-        `${docId}|${me.id}|${parsed.data.typedName}|${signedAt.toISOString()}|${parsed.data.signatureDataUrl.slice(0, 200)}`
+        `${docId}|${me.id}|${parsed.data.typedName}|${signedAt.toISOString()}|${initialsDigest}|${parsed.data.signatureDataUrl.slice(0, 200)}`
       );
 
       const existing = await db
@@ -847,6 +1031,21 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         ack = ins[0];
       }
 
+      // Persist per-section initials JSON securely for signed PDF packet generation
+      if (parsed.data.sectionInitials && Object.keys(parsed.data.sectionInitials).length > 0) {
+        const initialsJson = JSON.stringify(parsed.data.sectionInitials);
+        const initialsB64 = Buffer.from(initialsJson, 'utf8').toString('base64');
+        await db.insert(privateUploads).values({
+          userId: me.id,
+          kind: 'doc_initials',
+          fileName: `ack-initials-${ack.id}.json`,
+          mimeType: 'application/json',
+          sizeBytes: Buffer.byteLength(initialsJson, 'utf8'),
+          dataBase64: initialsB64,
+          sha256Hash: computeSha256(initialsJson),
+        });
+      }
+
       // Mark any pending intake rulesSigned = true
       await db
         .update(intakeApplications)
@@ -861,6 +1060,16 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         targetType: 'document',
         targetId: docId,
         summary: `${parsed.data.typedName} e-signed ${docRows[0].title} (${docRows[0].version})`,
+      });
+
+      void notifyUsersByRole({
+        roles: ['admin', 'manager'],
+        houseId: me.houseId,
+        excludeUserId: me.id,
+        title: 'Handbook E-Signed',
+        body: `${parsed.data.typedName} completed & e-signed ${docRows[0].title}.`,
+        category: 'intake',
+        linkView: 'intake',
       });
 
       return res.status(201).json({ acknowledgement: ack });
@@ -914,6 +1123,27 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         if (up.length) idUpload = up[0];
       }
 
+      let sectionInitials: Record<string, string> | null = null;
+      const initUpload = await db
+        .select()
+        .from(privateUploads)
+        .where(
+          and(
+            eq(privateUploads.userId, targetUserId),
+            eq(privateUploads.kind, 'doc_initials'),
+            eq(privateUploads.fileName, `ack-initials-${ackRows[0].id}.json`)
+          )
+        )
+        .orderBy(desc(privateUploads.createdAt))
+        .limit(1);
+      if (initUpload.length) {
+        try {
+          sectionInitials = JSON.parse(Buffer.from(initUpload[0].dataBase64, 'base64').toString('utf8'));
+        } catch {
+          sectionInitials = null;
+        }
+      }
+
       const pdfBytes = await generateSignedPacketPdf({
         documentTitle: docRows[0].title,
         documentVersion: docRows[0].version,
@@ -925,6 +1155,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         signedAtIso: ackRows[0].signedAt.toISOString(),
         signatureDataUrl: ackRows[0].signatureDataUrl,
         sha256Hash: ackRows[0].sha256Hash,
+        sectionInitials,
         includeId: ackRows[0].includeIdInPacket,
         idUpload,
       });
@@ -941,7 +1172,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
     }
   });
 
-  // Private Uploads (Photo ID / Attendance Proof) with magic-byte validation
+  // Private Uploads (Photo ID / Attendance Proof / Rent Receipt) with magic-byte validation
   router.get('/uploads', requireAuth, async (req: AuthRequest, res) => {
     try {
       const me = req.dbUser!;
@@ -959,29 +1190,79 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         .from(privateUploads)
         .where(eq(privateUploads.userId, me.id))
         .orderBy(desc(privateUploads.createdAt));
-      return res.json({ uploads: rows });
+      return res.json({
+        uploads: rows.filter((u) => u.kind !== 'doc_initials' && u.kind !== 'push_subscription'),
+      });
     } catch (err) {
       console.error('GET /api/uploads failed:', err);
       return res.status(500).json({ error: 'Unable to load private files.' });
     }
   });
 
+  // Protected preview endpoint for owners and authorized staff/finance
+  router.get('/uploads/:id/preview', requireAuth, async (req: AuthRequest, res) => {
+    const uploadId = Number(req.params.id);
+    if (!Number.isFinite(uploadId) || uploadId <= 0) {
+      return res.status(400).json({ error: 'Invalid upload ID.' });
+    }
+    try {
+      const me = req.dbUser!;
+      const rows = await db.select().from(privateUploads).where(eq(privateUploads.id, uploadId)).limit(1);
+      if (!rows.length || rows[0].kind === 'push_subscription') {
+        return res.status(404).json({ error: 'File not found.' });
+      }
+      const file = rows[0];
+
+      const isOwner = file.userId === me.id;
+      let allowed = isOwner || me.role === 'admin';
+      if (!allowed && me.role === 'finance' && file.kind === 'rent_receipt') {
+        allowed = true;
+      }
+      if (!allowed && me.role === 'manager' && (file.kind === 'attendance_sheet' || file.kind === 'photo_id')) {
+        const ownerRows = await db.select().from(users).where(eq(users.id, file.userId)).limit(1);
+        if (ownerRows.length && ownerRows[0].houseId === me.houseId) {
+          allowed = true;
+        }
+      }
+
+      if (!allowed) {
+        return res.status(403).json({ error: 'You do not have permission to view this private file.' });
+      }
+
+      return res.json({
+        upload: {
+          id: file.id,
+          kind: file.kind,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          sizeBytes: file.sizeBytes,
+          sha256Hash: file.sha256Hash,
+          dataUrl: `data:${file.mimeType};base64,${file.dataBase64}`,
+          createdAt: file.createdAt,
+        },
+      });
+    } catch (err) {
+      console.error('GET /api/uploads/:id/preview failed:', err);
+      return res.status(500).json({ error: 'Unable to preview private file.' });
+    }
+  });
+
   router.post('/uploads', requireAuth, async (req: AuthRequest, res) => {
     const schema = z.object({
-      kind: z.enum(['photo_id', 'attendance_sheet', 'other']),
+      kind: z.enum(['photo_id', 'attendance_sheet', 'rent_receipt', 'other']),
       fileName: z.string().trim().min(1).max(160),
-      mimeType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/jpg']),
+      mimeType: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp']),
       dataBase64: z.string().min(8),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Only PDF, PNG, or JPG files up to 8 MB are allowed.' });
+      return res.status(400).json({ error: 'Only PDF, PNG, JPG, or WEBP files up to 8 MB are allowed.' });
     }
 
     const cleanB64 = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '');
     const buf = Buffer.from(cleanB64, 'base64');
     if (!validateUploadMagicBytes(parsed.data.mimeType, buf)) {
-      return res.status(400).json({ error: 'File signature failed validation. Upload a valid PDF, PNG, or JPG under 8 MB.' });
+      return res.status(400).json({ error: 'File signature failed validation. Upload a valid PDF, PNG, JPG, or WEBP under 8 MB.' });
     }
 
     try {
@@ -1143,7 +1424,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
     }
   });
 
-  // Meetings Attendance Logging & Staff Verification
+  // Meetings Attendance Logging & Staff Verification (GPS Geocoded + Chairperson Signature + SHA-256 Proof)
   router.get('/attendance', requireAuth, async (req: AuthRequest, res) => {
     try {
       const me = req.dbUser!;
@@ -1159,6 +1440,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
           meetingTime: attendance.meetingTime,
           topicOrSpeaker: attendance.topicOrSpeaker,
           chairName: attendance.chairName,
+          proofUploadId: attendance.proofUploadId,
           status: attendance.status,
           verifiedAt: attendance.verifiedAt,
           createdAt: attendance.createdAt,
@@ -1168,11 +1450,25 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         .innerJoin(users, eq(attendance.userId, users.id))
         .orderBy(desc(attendance.meetingDate), desc(attendance.createdAt));
 
-      const filtered = rows.filter((a) => {
-        if (me.role === 'admin') return true;
-        if (me.role === 'manager') return a.houseId === me.houseId;
-        return a.userId === me.id;
-      });
+      const filtered = rows
+        .filter((a) => {
+          if (me.role === 'admin') return true;
+          if (me.role === 'manager') return a.houseId === me.houseId;
+          return a.userId === me.id;
+        })
+        .map((a) => {
+          const { topic, proof } = parseAttendanceTopic(a.topicOrSpeaker);
+          return {
+            ...a,
+            topicOrSpeaker: topic,
+            verificationHash: proof?.verificationHash ?? null,
+            gpsLat: proof?.gpsLat ?? null,
+            gpsLng: proof?.gpsLng ?? null,
+            distanceMiles: proof?.distanceMiles ?? null,
+            hasChairSignature: proof?.hasChairSignature ?? Boolean(a.proofUploadId),
+            isSundayHouseMeeting: proof?.isSundayHouseMeeting ?? false,
+          };
+        });
       return res.json({ attendance: filtered });
     } catch (err) {
       console.error('GET /api/attendance failed:', err);
@@ -1190,24 +1486,108 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
       topicOrSpeaker: z.string().max(160).optional().default(''),
       chairName: z.string().max(100).optional().default(''),
       proofUploadId: z.number().int().positive().nullable().optional(),
+      gpsLat: z.number().min(-90).max(90).nullable().optional(),
+      gpsLng: z.number().min(-180).max(180).nullable().optional(),
+      distanceMiles: z.number().min(0).max(500).nullable().optional(),
+      chairSignatureDataUrl: z.string().max(500000).nullable().optional(),
+      isSundayHouseMeeting: z.boolean().optional().default(false),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Please complete meeting name, location, date, and time.' });
 
     try {
       const me = req.dbUser!;
-      // Always starts as 'pending' — never auto-verified by GPS or self-entry
+      let resolvedProofUploadId = parsed.data.proofUploadId ?? null;
+      let sigDigestSource = '';
+
+      if (parsed.data.chairSignatureDataUrl && parsed.data.chairSignatureDataUrl.startsWith('data:image/png;base64,')) {
+        const cleanB64 = parsed.data.chairSignatureDataUrl.replace(/^data:image\/png;base64,/, '');
+        const buf = Buffer.from(cleanB64, 'base64');
+        if (validateUploadMagicBytes('image/png', buf)) {
+          const uploadedSig = await db
+            .insert(privateUploads)
+            .values({
+              userId: me.id,
+              kind: 'attendance_sheet',
+              fileName: `chair-sig-${parsed.data.meetingDate}-${Date.now()}.png`,
+              mimeType: 'image/png',
+              sizeBytes: buf.length,
+              dataBase64: cleanB64,
+              sha256Hash: computeSha256(buf),
+            })
+            .returning({ id: privateUploads.id, sha256Hash: privateUploads.sha256Hash });
+          resolvedProofUploadId = uploadedSig[0].id;
+          sigDigestSource = uploadedSig[0].sha256Hash;
+        }
+      }
+
+      const capturedAt = new Date().toISOString();
+      const gpsLat = typeof parsed.data.gpsLat === 'number' ? Number(parsed.data.gpsLat.toFixed(6)) : null;
+      const gpsLng = typeof parsed.data.gpsLng === 'number' ? Number(parsed.data.gpsLng.toFixed(6)) : null;
+      const distanceMiles =
+        typeof parsed.data.distanceMiles === 'number' ? Number(parsed.data.distanceMiles.toFixed(2)) : null;
+
+      const verificationHash = computeSha256(
+        [
+          me.id,
+          parsed.data.fellowship,
+          parsed.data.meetingName,
+          parsed.data.location,
+          parsed.data.meetingDate,
+          parsed.data.meetingTime,
+          parsed.data.chairName || 'none',
+          gpsLat ?? 'no-gps',
+          gpsLng ?? 'no-gps',
+          sigDigestSource || 'no-sig',
+          capturedAt,
+        ].join('|')
+      );
+
+      const proofMeta: AttendanceProofMeta = {
+        verificationHash,
+        gpsLat,
+        gpsLng,
+        distanceMiles,
+        hasChairSignature: Boolean(sigDigestSource),
+        isSundayHouseMeeting: parsed.data.isSundayHouseMeeting,
+        capturedAt,
+      };
+
+      // Always starts as 'pending' — staff reviews GPS + signature hash before approving
       const created = await db
         .insert(attendance)
         .values({
           userId: me.id,
           houseId: me.houseId,
-          ...parsed.data,
-          proofUploadId: parsed.data.proofUploadId ?? null,
+          fellowship: parsed.data.fellowship,
+          meetingName: parsed.data.meetingName,
+          location: parsed.data.location,
+          meetingDate: parsed.data.meetingDate,
+          meetingTime: parsed.data.meetingTime,
+          topicOrSpeaker: encodeAttendanceTopic(parsed.data.topicOrSpeaker || '', proofMeta),
+          chairName: parsed.data.chairName || '',
+          proofUploadId: resolvedProofUploadId,
           status: 'pending',
         })
         .returning();
-      return res.status(201).json({ entry: created[0] });
+
+      void notifyUsersByRole({
+        roles: ['manager', 'admin'],
+        houseId: me.houseId,
+        excludeUserId: me.id,
+        title: parsed.data.isSundayHouseMeeting ? 'Sunday House Meeting Check-In' : 'Meeting Check-In Awaiting Verification',
+        body: `${me.displayName} checked in to ${parsed.data.meetingName}${gpsLat !== null ? ' (GPS + Hash)' : ''}.`,
+        category: 'attendance',
+        linkView: 'meetings',
+      });
+
+      return res.status(201).json({
+        entry: {
+          ...created[0],
+          topicOrSpeaker: parsed.data.topicOrSpeaker || '',
+          ...proofMeta,
+        },
+      });
     } catch (err) {
       console.error('POST /api/attendance failed:', err);
       return res.status(500).json({ error: 'Unable to log meeting attendance.' });
@@ -1246,6 +1626,14 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         targetType: 'attendance',
         targetId: entryId,
         summary: `Marked meeting "${rows[0].meetingName}" as ${parsed.data.status}`,
+      });
+
+      void createUserNotification({
+        userId: rows[0].userId,
+        title: parsed.data.status === 'verified' ? 'Meeting Verified' : 'Meeting Needs Follow-Up',
+        body: `${me.displayName} marked "${rows[0].meetingName}" as ${parsed.data.status === 'verified' ? 'Verified' : 'Needs Review'}.`,
+        category: 'attendance',
+        linkView: 'meetings',
       });
 
       return res.json({ entry: updated[0] });
@@ -1532,7 +1920,7 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
     }
   });
 
-  // Rent Invoices & Venmo External Reconciliation Ledger
+  // Rent Invoices & Venmo Screenshot / External Reconciliation Ledger
   router.get('/invoices', requireAuth, async (req: AuthRequest, res) => {
     try {
       const me = req.dbUser!;
@@ -1555,11 +1943,20 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         .innerJoin(users, eq(invoices.userId, users.id))
         .orderBy(desc(invoices.dueDate), desc(invoices.createdAt));
 
-      const filtered = rows.filter((inv) => {
-        if (me.role === 'admin' || me.role === 'finance') return true;
-        if (me.role === 'manager') return inv.houseId === me.houseId;
-        return inv.userId === me.id;
-      });
+      const filtered = rows
+        .filter((inv) => {
+          if (me.role === 'admin' || me.role === 'finance') return true;
+          if (me.role === 'manager') return inv.houseId === me.houseId;
+          return inv.userId === me.id;
+        })
+        .map((inv) => {
+          const parsedRef = parseInvoiceReference(inv.reportedReference);
+          return {
+            ...inv,
+            reportedReference: parsedRef.reference,
+            receiptUploadId: parsedRef.receiptUploadId,
+          };
+        });
       return res.json({ invoices: filtered });
     } catch (err) {
       console.error('GET /api/invoices failed:', err);
@@ -1595,10 +1992,142 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
           status: 'open',
         })
         .returning();
+
+      void createUserNotification({
+        userId: residentRows[0].id,
+        title: 'New Rent Invoice Posted',
+        body: `${parsed.data.label} ($${(parsed.data.amountCents / 100).toFixed(2)}) due ${parsed.data.dueDate} by 8:00 PM.`,
+        category: 'rent',
+        linkView: 'rent',
+      });
+
       return res.status(201).json({ invoice: created[0] });
     } catch (err) {
       console.error('POST /api/invoices failed:', err);
       return res.status(500).json({ error: 'Unable to create invoice.' });
+    }
+  });
+
+  // Upload Venmo / Payment Screenshot (scraped & attached to resident's ledger + Admin/Finance queue)
+  router.post('/invoices/submit-receipt', requireAuth, async (req: AuthRequest, res) => {
+    const schema = z.object({
+      invoiceId: z.number().int().positive().nullable().optional(),
+      amountCents: z.number().int().min(100).max(500000),
+      method: z.enum(['Venmo', 'Zelle', 'Cash App', 'Money Order', 'Other']).default('Venmo'),
+      reference: z.string().trim().min(2).max(160),
+      paymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      memo: z.string().max(180).optional().default(''),
+      fileName: z.string().trim().min(1).max(160),
+      mimeType: z.enum(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf']),
+      dataBase64: z.string().min(16),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Please confirm payment amount, method, reference, and receipt screenshot.' });
+    }
+
+    const cleanB64 = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const buf = Buffer.from(cleanB64, 'base64');
+    if (!validateUploadMagicBytes(parsed.data.mimeType, buf)) {
+      return res.status(400).json({ error: 'Receipt image failed security validation. Upload a PNG, JPG, WEBP, or PDF under 8 MB.' });
+    }
+
+    try {
+      const me = req.dbUser!;
+      const safeName = parsed.data.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const uploaded = await db
+        .insert(privateUploads)
+        .values({
+          userId: me.id,
+          kind: 'rent_receipt',
+          fileName: safeName,
+          mimeType: parsed.data.mimeType,
+          sizeBytes: buf.length,
+          dataBase64: cleanB64,
+          sha256Hash: computeSha256(buf),
+        })
+        .returning({ id: privateUploads.id, sha256Hash: privateUploads.sha256Hash });
+
+      const receiptUploadId = uploaded[0].id;
+      const encodedRef = encodeInvoiceReference(
+        `${parsed.data.reference}${parsed.data.memo ? ` — ${parsed.data.memo}` : ''}`,
+        receiptUploadId
+      );
+
+      let targetInvoice = null;
+      if (parsed.data.invoiceId) {
+        const match = await db
+          .select()
+          .from(invoices)
+          .where(and(eq(invoices.id, parsed.data.invoiceId), eq(invoices.userId, me.id)))
+          .limit(1);
+        if (match.length) targetInvoice = match[0];
+      }
+
+      let savedInvoice;
+      if (targetInvoice && (targetInvoice.status === 'open' || targetInvoice.status === 'overdue')) {
+        const updated = await db
+          .update(invoices)
+          .set({
+            status: 'reported',
+            reportedMethod: parsed.data.method,
+            reportedReference: encodedRef,
+            reportedAt: new Date(),
+          })
+          .where(eq(invoices.id, targetInvoice.id))
+          .returning();
+        savedInvoice = updated[0];
+      } else {
+        const dateStr = parsed.data.paymentDate || new Date().toISOString().slice(0, 10);
+        const created = await db
+          .insert(invoices)
+          .values({
+            userId: me.id,
+            houseId: me.houseId,
+            label: parsed.data.memo
+              ? `Rent Receipt (${parsed.data.method}) — ${parsed.data.memo}`
+              : `Rent Receipt (${parsed.data.method}) — ${dateStr}`,
+            amountCents: parsed.data.amountCents,
+            dueDate: dateStr,
+            status: 'reported',
+            reportedMethod: parsed.data.method,
+            reportedReference: encodedRef,
+            reportedAt: new Date(),
+          })
+          .returning();
+        savedInvoice = created[0];
+      }
+
+      await recordAuditLog({
+        actorId: me.id,
+        actorName: me.displayName,
+        actorRole: me.role,
+        action: 'RENT_RECEIPT_SUBMITTED',
+        targetType: 'invoice',
+        targetId: savedInvoice.id,
+        summary: `${me.displayName} uploaded ${parsed.data.method} receipt ($${(parsed.data.amountCents / 100).toFixed(2)}) for reconciliation`,
+      });
+
+      void notifyUsersByRole({
+        roles: ['admin', 'finance'],
+        excludeUserId: me.id,
+        title: `Rent Receipt Uploaded: ${me.displayName}`,
+        body: `${parsed.data.method} payment of $${(parsed.data.amountCents / 100).toFixed(2)} (${parsed.data.reference}) is ready for reconciliation.`,
+        category: 'rent',
+        linkView: 'rent',
+      });
+
+      return res.status(201).json({
+        invoice: {
+          ...savedInvoice,
+          reportedReference: parseInvoiceReference(savedInvoice.reportedReference).reference,
+          receiptUploadId,
+        },
+        receiptUploadId,
+      });
+    } catch (err) {
+      console.error('POST /api/invoices/submit-receipt failed:', err);
+      return res.status(500).json({ error: 'Unable to record payment screenshot.' });
     }
   });
 
@@ -1628,6 +2157,16 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         })
         .where(eq(invoices.id, invoiceId))
         .returning();
+
+      void notifyUsersByRole({
+        roles: ['admin', 'finance'],
+        excludeUserId: me.id,
+        title: `Payment Reported: ${me.displayName}`,
+        body: `${parsed.data.method} reference "${parsed.data.reference}" submitted for ${rows[0].label}.`,
+        category: 'rent',
+        linkView: 'rent',
+      });
+
       return res.json({ invoice: updated[0] });
     } catch (err) {
       console.error('POST /api/invoices/:id/report failed:', err);
@@ -1662,6 +2201,15 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
         targetId: invoiceId,
         summary: `Reconciled invoice "${updated[0].label}" ($${(updated[0].amountCents / 100).toFixed(2)})`,
       });
+
+      void createUserNotification({
+        userId: updated[0].userId,
+        title: 'Rent Payment Reconciled',
+        body: `${updated[0].label} ($${(updated[0].amountCents / 100).toFixed(2)}) has been verified on your ledger.`,
+        category: 'rent',
+        linkView: 'rent',
+      });
+
       return res.json({ invoice: updated[0] });
     } catch (err) {
       console.error('POST /api/invoices/:id/confirm failed:', err);
@@ -1782,56 +2330,350 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
     }
   });
 
+  // Web Push Notifications: VAPID public key, subscription management, test push, and staff broadcast
+  router.get('/push/vapid-public-key', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const info = getPublicVapidInfo();
+      const subscriptionCount = await countUserPushSubscriptions(req.dbUser!.id);
+      return res.json({
+        publicKey: info.publicKey,
+        source: info.source,
+        subscriptionCount,
+      });
+    } catch (err) {
+      console.error('GET /api/push/vapid-public-key failed:', err);
+      return res.status(500).json({ error: 'Unable to initialize Web Push configuration.' });
+    }
+  });
+
+  router.post('/push/subscribe', requireAuth, async (req: AuthRequest, res) => {
+    const schema = z.object({
+      endpoint: z.string().url().max(2000),
+      keys: z.object({
+        p256dh: z.string().min(10).max(512),
+        auth: z.string().min(6).max(256),
+      }),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success || !isSafePushEndpointUrl(parsed.data.endpoint)) {
+      return res.status(400).json({ error: 'Invalid or unsupported push subscription endpoint.' });
+    }
+    try {
+      await savePushSubscription(
+        req.dbUser!.id,
+        parsed.data,
+        String(req.headers['user-agent'] || '')
+      );
+      const subscriptionCount = await countUserPushSubscriptions(req.dbUser!.id);
+      return res.status(201).json({ ok: true, subscriptionCount });
+    } catch (err) {
+      console.error('POST /api/push/subscribe failed:', err);
+      return res.status(500).json({ error: 'Unable to register push subscription.' });
+    }
+  });
+
+  router.delete('/push/subscribe', requireAuth, async (req: AuthRequest, res) => {
+    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint : undefined;
+    try {
+      const removed = await removePushSubscription(req.dbUser!.id, endpoint);
+      const subscriptionCount = await countUserPushSubscriptions(req.dbUser!.id);
+      return res.json({ ok: true, removed, subscriptionCount });
+    } catch (err) {
+      console.error('DELETE /api/push/subscribe failed:', err);
+      return res.status(500).json({ error: 'Unable to remove push subscription.' });
+    }
+  });
+
+  router.post('/push/test', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const result = await sendPushToUser(req.dbUser!.id, {
+        title: 'Dry Ground Push Notification Active',
+        body: 'Background push alerts are connected for rent due dates, Sunday house meetings, peer rides, and staff updates.',
+        category: 'general',
+        tag: 'dryground-test',
+        url: '/',
+      });
+      return res.json({ ok: true, delivery: result });
+    } catch (err) {
+      console.error('POST /api/push/test failed:', err);
+      return res.status(500).json({ error: 'Unable to send test push notification.' });
+    }
+  });
+
+  router.post(
+    '/push/broadcast',
+    requireAuth,
+    requireRoles('admin', 'manager'),
+    async (req: AuthRequest, res) => {
+      const schema = z.object({
+        title: z.string().min(3).max(120),
+        body: z.string().min(5).max(400),
+        houseId: z.number().int().positive().nullable().optional(),
+        category: z.enum(['announcement', 'meeting', 'operations', 'urgent']).default('announcement'),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Enter a title and message for the push announcement.' });
+      }
+      try {
+        const me = req.dbUser!;
+        // House Managers are strictly scoped to their assigned residence
+        const targetHouseId = me.role === 'manager' ? me.houseId : parsed.data.houseId ?? null;
+        const scope = targetHouseId ? 'house' : 'global';
+
+        const [createdNotice] = await db
+          .insert(notices)
+          .values({
+            title: parsed.data.title.trim(),
+            body: parsed.data.body.trim(),
+            scope,
+            houseId: targetHouseId,
+            category: parsed.data.category,
+            pinned: parsed.data.category === 'urgent',
+            authorId: me.id,
+          })
+          .returning();
+
+        await notifyUsersByRole({
+          roles: ['resident', 'manager'],
+          houseId: targetHouseId,
+          excludeUserId: me.id,
+          title: parsed.data.title.trim(),
+          body: parsed.data.body.trim(),
+          category: 'notice',
+          linkView: 'community',
+        });
+
+        await recordAuditLog({
+          actorId: me.id,
+          actorName: me.displayName,
+          actorRole: me.role,
+          action: 'PUSH_ANNOUNCEMENT_SENT',
+          targetType: 'notice',
+          targetId: createdNotice.id,
+          summary: `Sent push announcement "${parsed.data.title.trim()}" (${scope})`,
+        });
+
+        return res.status(201).json({ ok: true, notice: createdNotice });
+      } catch (err) {
+        console.error('POST /api/push/broadcast failed:', err);
+        return res.status(500).json({ error: 'Unable to send push announcement.' });
+      }
+    }
+  );
+
+  // Shared helper for operational reports & CSV exports (strictly excludes private check-in journals & sobriety counters)
+  async function buildOperationalReportData(me: typeof users.$inferSelect, requestedHouseId?: number | null) {
+    const weekStart = getStartOfCurrentWeekIso();
+    const [allHouses, allUsers, allAttendance, allInvoices, allRequests, allChores, allCheckins] =
+      await Promise.all([
+        db.select().from(houses).orderBy(houses.id),
+        db.select().from(users),
+        db.select().from(attendance).orderBy(desc(attendance.meetingDate), desc(attendance.id)),
+        db.select().from(invoices),
+        db.select().from(requests),
+        db.select().from(chores),
+        db.select().from(checkins),
+      ]);
+
+    const houseById = new Map(allHouses.map((h) => [h.id, h]));
+    const userById = new Map(allUsers.map((u) => [u.id, u]));
+
+    // Managers are strictly locked to their own house; Admin/Finance may filter by optional houseId
+    const enforcedHouseId =
+      me.role === 'manager'
+        ? me.houseId
+        : requestedHouseId && allHouses.some((h) => h.id === requestedHouseId)
+        ? requestedHouseId
+        : null;
+
+    const scopedHouses = allHouses.filter((h) =>
+      enforcedHouseId ? h.id === enforcedHouseId : me.role !== 'manager' || h.id === me.houseId
+    );
+    const scopedHouseIds = new Set(scopedHouses.map((h) => h.id));
+
+    const residents = allUsers
+      .filter((u) => u.role === 'resident' && (!enforcedHouseId || u.houseId === enforcedHouseId))
+      .filter((u) => (me.role === 'manager' ? u.houseId === me.houseId : true))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+    const scopedAttendance = allAttendance.filter((a) =>
+      a.houseId ? scopedHouseIds.has(a.houseId) : !enforcedHouseId
+    );
+
+    const byHouse = scopedHouses.map((h) => {
+      const resCount = residents.filter((u) => u.houseId === h.id).length;
+      const houseAtt = scopedAttendance.filter((a) => a.houseId === h.id);
+      const verifiedAtt = houseAtt.filter((a) => a.status === 'verified').length;
+      const houseInv = allInvoices.filter((i) => i.houseId === h.id);
+      const collectedCents = houseInv
+        .filter((i) => i.status === 'reconciled')
+        .reduce((acc, i) => acc + i.amountCents, 0);
+      const outstandingCents = houseInv
+        .filter((i) => i.status !== 'reconciled')
+        .reduce((acc, i) => acc + i.amountCents, 0);
+      return {
+        houseId: h.id,
+        houseName: h.name,
+        address: h.address,
+        residentCount: resCount,
+        bedCapacity: h.bedCapacity,
+        meetingsLogged: houseAtt.length,
+        meetingsVerified: verifiedAtt,
+        verificationRate: houseAtt.length ? Math.round((verifiedAtt / houseAtt.length) * 100) : 100,
+        collectedCents,
+        outstandingCents,
+      };
+    });
+
+    const activityRows: ResidentActivityExportRow[] = residents.map((r) => {
+      const resAtt = scopedAttendance.filter((a) => a.userId === r.id);
+      const resVerified = resAtt.filter((a) => a.status === 'verified').length;
+      const resChores = allChores.filter((c) => c.assigneeId === r.id);
+      const resChoresDone = resChores.filter((c) => c.status === 'completed').length;
+      const resInv = allInvoices.filter((i) => i.userId === r.id);
+      const reconciledCents = resInv
+        .filter((i) => i.status === 'reconciled')
+        .reduce((acc, i) => acc + i.amountCents, 0);
+      const outstandingCents = resInv
+        .filter((i) => i.status !== 'reconciled')
+        .reduce((acc, i) => acc + i.amountCents, 0);
+      const submittedThisWeek = allCheckins.some(
+        (c) => c.userId === r.id && c.weekOf >= weekStart
+      );
+      return {
+        residentId: r.id,
+        residentName: r.displayName,
+        houseName: (r.houseId && houseById.get(r.houseId)?.name) || 'Unassigned',
+        bedLabel: r.bedLabel || '',
+        moveInDate: r.moveInDate || '',
+        status: r.status,
+        employmentStatus: r.employmentStatus || '',
+        sponsorName: r.sponsorName || '',
+        weeklyCheckinSubmitted: submittedThisWeek,
+        meetingsLogged: resAtt.length,
+        meetingsVerified: resVerified,
+        verificationRatePct: resAtt.length ? Math.round((resVerified / resAtt.length) * 100) : 100,
+        choresAssigned: resChores.length,
+        choresCompleted: resChoresDone,
+        rentReconciledCents: reconciledCents,
+        rentOutstandingCents: outstandingCents,
+      };
+    });
+
+    const attendanceRows: AttendanceRecordExportRow[] = scopedAttendance.map((a) => {
+      const resident = userById.get(a.userId);
+      const verifier = a.verifiedById ? userById.get(a.verifiedById) : undefined;
+      const parsed = parseAttendanceTopic(a.topicOrSpeaker);
+      return {
+        recordId: a.id,
+        meetingDate: a.meetingDate,
+        meetingTime: a.meetingTime,
+        residentName: resident?.displayName || `Resident #${a.userId}`,
+        houseName: (a.houseId && houseById.get(a.houseId)?.name) || 'Unassigned',
+        fellowship: a.fellowship,
+        meetingName: a.meetingName,
+        location: a.location,
+        status: a.status,
+        chairName: a.chairName || '',
+        gpsCheckedIn: Boolean(parsed.proof?.gpsLat !== null && parsed.proof?.gpsLat !== undefined),
+        chairSigned: Boolean(parsed.proof?.hasChairSignature || a.proofUploadId),
+        verificationHash: parsed.proof?.verificationHash || '',
+        verifiedByName: verifier?.displayName || '',
+        verifiedAt: a.verifiedAt ? new Date(a.verifiedAt).toISOString() : '',
+      };
+    });
+
+    const scopeLabel = enforcedHouseId
+      ? houseById.get(enforcedHouseId)?.name || `House #${enforcedHouseId}`
+      : 'All Nashville Homes';
+
+    return {
+      byHouse,
+      activityRows,
+      attendanceRows,
+      scopeLabel,
+      openConfidentialGrievances:
+        me.role === 'admin'
+          ? allRequests.filter((r) => r.confidential && r.status !== 'resolved').length
+          : null,
+    };
+  }
+
   // Operational Reports (Staff/Admin/Finance — never includes private reflections!)
   router.get('/reports', requireAuth, requireRoles('admin', 'manager', 'finance'), async (req: AuthRequest, res) => {
     try {
       const me = req.dbUser!;
-      const [allHouses, allUsers, allAttendance, allInvoices, allRequests] = await Promise.all([
-        db.select().from(houses).orderBy(houses.id),
-        db.select().from(users).where(eq(users.role, 'resident')),
-        db.select().from(attendance),
-        db.select().from(invoices),
-        db.select().from(requests),
-      ]);
-
-      const scopedHouses = allHouses.filter((h) => me.role !== 'manager' || h.id === me.houseId);
-      const byHouse = scopedHouses.map((h) => {
-        const resCount = allUsers.filter((u) => u.houseId === h.id).length;
-        const houseAtt = allAttendance.filter((a) => a.houseId === h.id);
-        const verifiedAtt = houseAtt.filter((a) => a.status === 'verified').length;
-        const houseInv = allInvoices.filter((i) => i.houseId === h.id);
-        const collectedCents = houseInv
-          .filter((i) => i.status === 'reconciled')
-          .reduce((acc, i) => acc + i.amountCents, 0);
-        const outstandingCents = houseInv
-          .filter((i) => i.status !== 'reconciled')
-          .reduce((acc, i) => acc + i.amountCents, 0);
-        return {
-          houseId: h.id,
-          houseName: h.name,
-          address: h.address,
-          residentCount: resCount,
-          bedCapacity: h.bedCapacity,
-          meetingsLogged: houseAtt.length,
-          meetingsVerified: verifiedAtt,
-          verificationRate: houseAtt.length ? Math.round((verifiedAtt / houseAtt.length) * 100) : 100,
-          collectedCents,
-          outstandingCents,
-        };
-      });
-
-      return res.json({
-        byHouse,
-        openConfidentialGrievances:
-          me.role === 'admin'
-            ? allRequests.filter((r) => r.confidential && r.status !== 'resolved').length
-            : null,
-      });
+      const requestedHouseId = req.query.houseId ? Number(req.query.houseId) : null;
+      const data = await buildOperationalReportData(
+        me,
+        Number.isFinite(requestedHouseId) ? requestedHouseId : null
+      );
+      return res.json(data);
     } catch (err) {
       console.error('GET /api/reports failed:', err);
       return res.status(500).json({ error: 'Unable to generate operational report.' });
     }
   });
+
+  // Operational Reports CSV Export (Staff/Admin/Finance — RBAC & House-Scoped, CSV Injection Protected)
+  router.get(
+    '/reports/export.csv',
+    requireAuth,
+    requireRoles('admin', 'manager', 'finance'),
+    async (req: AuthRequest, res) => {
+      try {
+        const me = req.dbUser!;
+        const typeParam = String(req.query.type || 'combined').toLowerCase();
+        const exportType =
+          typeParam === 'activity' || typeParam === 'attendance' ? typeParam : 'combined';
+        const requestedHouseId = req.query.houseId ? Number(req.query.houseId) : null;
+
+        const data = await buildOperationalReportData(
+          me,
+          Number.isFinite(requestedHouseId) ? requestedHouseId : null
+        );
+        const nowIso = new Date().toISOString();
+        const dateSlug = nowIso.slice(0, 10);
+        const scopeSlug = data.scopeLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+        let csvContent = '';
+        let fileName = `dry-ground-${exportType}-${scopeSlug}-${dateSlug}.csv`;
+
+        if (exportType === 'activity') {
+          csvContent = buildResidentActivityCsv(data.activityRows);
+        } else if (exportType === 'attendance') {
+          csvContent = buildAttendanceRecordsCsv(data.attendanceRows);
+        } else {
+          csvContent = buildCombinedStaffReportCsv({
+            exportedAtIso: nowIso,
+            scopeLabel: data.scopeLabel,
+            activityRows: data.activityRows,
+            attendanceRows: data.attendanceRows,
+          });
+        }
+
+        await recordAuditLog({
+          actorId: me.id,
+          actorName: me.displayName,
+          actorRole: me.role,
+          action: 'REPORT_CSV_EXPORTED',
+          targetType: 'report',
+          targetId: 0,
+          summary: `Exported ${exportType} CSV report for ${data.scopeLabel} (${data.activityRows.length} residents, ${data.attendanceRows.length} attendance rows)`,
+        });
+
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).send(`\uFEFF${csvContent}`);
+      } catch (err) {
+        console.error('GET /api/reports/export.csv failed:', err);
+        return res.status(500).json({ error: 'Unable to export CSV report.' });
+      }
+    }
+  );
 
   // Audit Log (Admin only)
   router.get('/audit', requireAuth, requireRoles('admin'), async (_req: AuthRequest, res) => {

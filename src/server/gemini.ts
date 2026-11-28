@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { GoogleGenAI, LiveServerMessage, Modality, ThinkingLevel } from '@google/genai';
+import { GoogleGenAI, LiveServerMessage, Modality, ThinkingLevel, Type } from '@google/genai';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
@@ -56,6 +56,43 @@ const mapsSearchSchema = z.object({
   longitude: z.number().min(-180).max(180).optional().default(-86.725),
 });
 
+const voiceTurnSchema = z.object({
+  transcript: z.string().max(3000).optional(),
+  audioBase64: z.string().max(10_000_000).optional(),
+  mimeType: z.string().max(80).optional().default('audio/webm'),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'model']),
+        text: z.string().min(1).max(2000),
+      })
+    )
+    .max(16)
+    .default([]),
+});
+
+const receiptParseSchema = z.object({
+  mimeType: z.enum(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']),
+  dataBase64: z.string().min(20).max(12_000_000),
+});
+
+function hasValidImageMagicBytes(mimeType: string, buf: Buffer): boolean {
+  if (buf.length < 12 || buf.length > 8 * 1024 * 1024) return false;
+  if (mimeType === 'image/png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
 export function createGeminiRouter(): Router {
   const router = Router();
 
@@ -87,6 +124,178 @@ export function createGeminiRouter(): Router {
       console.error('Gemini chat error:', error);
       return res.status(502).json({
         error: error?.message || 'Unable to reach Gemini Recovery Companion right now.',
+      });
+    }
+  });
+
+  // Reliable Push-to-Talk Voice Turn (Transcribe -> Gemini 4 Hydrogen -> Gemini TTS Audio)
+  router.post('/voice-turn', requireAuth, async (req: AuthRequest, res) => {
+    const parsed = voiceTurnSchema.safeParse(req.body);
+    if (!parsed.success || (!parsed.data.transcript?.trim() && !parsed.data.audioBase64)) {
+      return res.status(400).json({ error: 'Provide either voice audio or a spoken transcript.' });
+    }
+
+    try {
+      const ai = getGeminiClient();
+      let userText = (parsed.data.transcript || '').trim();
+
+      if (!userText && parsed.data.audioBase64) {
+        const cleanB64 = parsed.data.audioBase64.replace(/^data:[^;]+;base64,/, '');
+        const transcribeRes = await ai.models.generateContent({
+          model: 'gemini-3.5-transcribe',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    data: cleanB64,
+                    mimeType: parsed.data.mimeType || 'audio/webm',
+                  },
+                },
+                { text: 'Transcribe this recovery voice check-in accurately into plain text.' },
+              ],
+            },
+          ],
+        });
+        userText = (transcribeRes.text || '').trim();
+        if (!userText) {
+          return res.status(400).json({ error: 'Could not hear speech clearly. Please try again.' });
+        }
+      }
+
+      const chat = ai.chats.create({
+        model: 'gemini-4-hydrogen',
+        history: parsed.data.history.map((m) => ({
+          role: m.role,
+          parts: [{ text: m.text }],
+        })),
+        config: {
+          systemInstruction:
+            RECOVERY_COMPANION_SYSTEM_INSTRUCTION +
+            '\nKeep your spoken reply warm, calm, conversational, and under 80 words so it sounds natural when spoken aloud.',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+      const replyRes = await chat.sendMessage({ message: userText });
+      const replyText =
+        replyRes.text?.trim() ||
+        'I hear you. Take a steady breath—one step at a time today. What feels most manageable right now?';
+
+      let audioBase64: string | null = null;
+      try {
+        const ttsRes = await ai.models.generateContent({
+          model: 'gemini-3.8-flash-lite-tts',
+          contents: replyText,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Zephyr' },
+              },
+            },
+          },
+        });
+        const audioPart = ttsRes.candidates?.[0]?.content?.parts?.find((p: any) => p.inlineData?.data);
+        audioBase64 = audioPart?.inlineData?.data ?? null;
+      } catch (ttsErr) {
+        console.warn('Gemini TTS fallback skipped:', ttsErr);
+      }
+
+      return res.json({
+        userTranscript: userText,
+        replyText,
+        audioBase64,
+        audioSampleRate: 24000,
+      });
+    } catch (error: any) {
+      console.error('Gemini voice-turn error:', error);
+      return res.status(502).json({
+        error: error?.message || 'Unable to process voice turn right now.',
+      });
+    }
+  });
+
+  // Multimodal Venmo / Payment Screenshot Scraper for Resident & Admin Rent Ledgers
+  router.post('/parse-receipt', requireAuth, async (req: AuthRequest, res) => {
+    const parsed = receiptParseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Upload a valid PNG, JPG, or WebP payment screenshot.' });
+    }
+    const cleanB64 = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '');
+    const buf = Buffer.from(cleanB64, 'base64');
+    if (!hasValidImageMagicBytes(parsed.data.mimeType, buf)) {
+      return res.status(400).json({ error: 'Invalid image file signature or file exceeds 8 MB.' });
+    }
+
+    try {
+      const ai = getGeminiClient();
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType: parsed.data.mimeType === 'image/jpg' ? 'image/jpeg' : parsed.data.mimeType,
+                  data: cleanB64,
+                },
+              },
+              {
+                text: 'Extract payment receipt details from this screenshot (Venmo, Zelle, Cash App, money order, or bank transfer) for a Dry Ground Recovery Housing rent ledger. Return exact numbers and confirmation/transaction IDs visible in the image. Use empty string if a field is not visible.',
+              },
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              amountDollars: { type: Type.NUMBER },
+              method: { type: Type.STRING },
+              senderName: { type: Type.STRING },
+              recipientHandle: { type: Type.STRING },
+              transactionId: { type: Type.STRING },
+              paymentDate: { type: Type.STRING },
+              memo: { type: Type.STRING },
+              confidence: { type: Type.STRING },
+              summary: { type: Type.STRING },
+            },
+            required: ['amountDollars', 'method', 'transactionId', 'confidence', 'summary'],
+          },
+        },
+      });
+
+      const raw = response.text || '{}';
+      const extracted = JSON.parse(raw);
+      const allowedMethods = ['Venmo', 'Zelle', 'Cash App', 'Money Order', 'Other'];
+      const normalizedMethod =
+        allowedMethods.find((m) => m.toLowerCase() === String(extracted.method || '').toLowerCase()) ||
+        'Venmo';
+
+      return res.json({
+        receipt: {
+          amountDollars: Number.isFinite(Number(extracted.amountDollars))
+            ? Math.max(0, Number(extracted.amountDollars))
+            : 0,
+          method: normalizedMethod,
+          senderName: String(extracted.senderName || ''),
+          recipientHandle: String(extracted.recipientHandle || '@DryGroundRecovery'),
+          transactionId: String(extracted.transactionId || ''),
+          paymentDate: /^\d{4}-\d{2}-\d{2}$/.test(String(extracted.paymentDate || ''))
+            ? String(extracted.paymentDate)
+            : new Date().toISOString().slice(0, 10),
+          memo: String(extracted.memo || ''),
+          confidence: String(extracted.confidence || 'medium'),
+          summary: String(extracted.summary || 'Payment receipt scanned.'),
+        },
+      });
+    } catch (error: any) {
+      console.error('Gemini parse-receipt error:', error);
+      return res.status(502).json({
+        error: error?.message || 'Unable to scan receipt screenshot right now. You can still enter details manually.',
       });
     }
   });
@@ -218,6 +427,46 @@ export function attachLiveVoiceWebSocket(wss: WebSocketServer): void {
   wss.on('connection', async (clientWs: WebSocket) => {
     let liveSession: any = null;
     let isClosed = false;
+    let announcedOpen = false;
+    const pendingFrames: Array<{ audio?: string; text?: string }> = [];
+
+    const notifyConnected = () => {
+      if (!announcedOpen && !isClosed && clientWs.readyState === WebSocket.OPEN) {
+        announcedOpen = true;
+        clientWs.send(JSON.stringify({ status: 'connected' }));
+      }
+    };
+
+    clientWs.on('message', (raw) => {
+      if (isClosed) return;
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (!liveSession) {
+          if (pendingFrames.length < 30) {
+            pendingFrames.push(msg);
+          }
+          return;
+        }
+        if (msg.audio && typeof msg.audio === 'string') {
+          liveSession.sendRealtimeInput({
+            audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
+          });
+        } else if (msg.text && typeof msg.text === 'string') {
+          liveSession.sendRealtimeInput({ text: msg.text });
+        }
+      } catch (err) {
+        console.error('Malformed Live WS frame:', err);
+      }
+    });
+
+    clientWs.on('close', () => {
+      isClosed = true;
+      try {
+        liveSession?.close();
+      } catch {
+        // ignore close errors
+      }
+    });
 
     try {
       const ai = getGeminiClient();
@@ -238,9 +487,7 @@ export function attachLiveVoiceWebSocket(wss: WebSocketServer): void {
         },
         callbacks: {
           onopen: () => {
-            if (!isClosed && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ status: 'connected' }));
-            }
+            notifyConnected();
           },
           onmessage: (message: LiveServerMessage) => {
             if (isClosed || clientWs.readyState !== WebSocket.OPEN) return;
@@ -276,6 +523,20 @@ export function attachLiveVoiceWebSocket(wss: WebSocketServer): void {
           },
         },
       });
+
+      // Always confirm connection once ai.live.connect resolves (in case onopen fired synchronously)
+      notifyConnected();
+
+      // Flush any frames buffered during handshake
+      for (const frame of pendingFrames.splice(0)) {
+        if (frame.audio && typeof frame.audio === 'string') {
+          liveSession.sendRealtimeInput({
+            audio: { data: frame.audio, mimeType: 'audio/pcm;rate=16000' },
+          });
+        } else if (frame.text && typeof frame.text === 'string') {
+          liveSession.sendRealtimeInput({ text: frame.text });
+        }
+      }
     } catch (error: any) {
       console.error('Failed to connect Gemini Live API:', error);
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -286,32 +547,6 @@ export function attachLiveVoiceWebSocket(wss: WebSocketServer): void {
         );
         clientWs.close();
       }
-      return;
     }
-
-    clientWs.on('message', (raw) => {
-      if (!liveSession || isClosed) return;
-      try {
-        const msg = JSON.parse(raw.toString());
-        if (msg.audio && typeof msg.audio === 'string') {
-          liveSession.sendRealtimeInput({
-            audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
-          });
-        } else if (msg.text && typeof msg.text === 'string') {
-          liveSession.sendRealtimeInput({ text: msg.text });
-        }
-      } catch (err) {
-        console.error('Malformed Live WS frame:', err);
-      }
-    });
-
-    clientWs.on('close', () => {
-      isClosed = true;
-      try {
-        liveSession?.close();
-      } catch {
-        // ignore close errors
-      }
-    });
   });
 }

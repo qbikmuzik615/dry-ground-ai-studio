@@ -74,3 +74,40 @@ export async function downloadSignedPacket(documentId: number, userId?: number):
   a.remove();
   setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
 }
+
+export async function downloadStaffReportCsv(
+  type: 'combined' | 'activity' | 'attendance' = 'combined',
+  houseId?: number | null
+): Promise<string> {
+  const authHeaders = await getAuthHeaders();
+  const params = new URLSearchParams({ type });
+  if (houseId) params.set('houseId', String(houseId));
+  const res = await fetch(`/api/reports/export.csv?${params.toString()}`, {
+    headers: authHeaders,
+  });
+  if (!res.ok) {
+    let errMsg = `CSV export failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body?.error) errMsg = body.error;
+    } catch {
+      // ignore parse failure
+    }
+    throw new Error(errMsg);
+  }
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const fileName = match?.[1] || `dry-ground-${type}-report.csv`;
+
+  const blob = await res.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+  return fileName;
+}
+

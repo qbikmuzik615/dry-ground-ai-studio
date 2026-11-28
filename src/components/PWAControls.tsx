@@ -6,51 +6,25 @@ export const BrandMark: React.FC<{ compact?: boolean; light?: boolean }> = ({
   compact = false,
   light = false,
 }) => (
-  <div className="flex items-center gap-2.5 select-none">
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 192 192"
-      className={compact ? 'w-8 h-8 shrink-0' : 'w-9 h-9 shrink-0'}
-      aria-hidden="true"
-    >
-      <rect
-        width="192"
-        height="192"
-        rx="44"
-        fill={light ? 'rgba(255,255,255,0.12)' : '#183e35'}
-      />
-      <path
-        d="M95 128C66 113 58 86 66 57c26 4 41 22 35 52"
-        fill="none"
-        stroke="#d9e8cb"
-        strokeWidth="11"
-        strokeLinecap="round"
-      />
-      <path
-        d="M97 126c35-20 44-45 34-77-29 10-42 31-34 57"
-        fill="none"
-        stroke="#d9e8cb"
-        strokeWidth="11"
-        strokeLinecap="round"
-      />
-      <path
-        d="M96 144v-47"
-        stroke="#d9e8cb"
-        strokeWidth="10"
-        strokeLinecap="round"
-      />
-    </svg>
-    <div className="leading-tight">
+  <div className="flex items-center gap-2.5 select-none min-w-0">
+    <img
+      src="/assets/aistudio/icon_b6b59858.svg"
+      alt="Dry Ground Recovery logo"
+      className={`${compact ? 'w-8 h-8' : 'w-9 h-9'} shrink-0 rounded-xl shadow-sm ring-1 ${
+        light ? 'ring-white/20' : 'ring-black/10'
+      }`}
+    />
+    <div className="leading-tight min-w-0">
       <div
-        className={`font-serif-display font-semibold tracking-tight ${
+        className={`font-serif-display font-semibold tracking-tight truncate ${
           compact ? 'text-base' : 'text-lg'
         } ${light ? 'text-[#f3f6f2]' : 'text-[var(--text-primary)]'}`}
       >
-        dry ground
+        Dry Ground
       </div>
       {!compact && (
         <div
-          className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${
+          className={`text-[10px] font-semibold uppercase tracking-[0.16em] truncate ${
             light ? 'text-[#a8c2b7]' : 'text-[var(--text-muted)]'
           }`}
         >

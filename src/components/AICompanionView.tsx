@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
+  Loader2,
   MessageSquare,
   Mic,
   MicOff,
@@ -8,6 +9,8 @@ import {
   Send,
   Shield,
   Sparkles,
+  Square,
+  Volume2,
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -18,11 +21,34 @@ interface ChatTurn {
   text: string;
 }
 
-function float32ToPcm16Base64(float32: Float32Array): string {
-  const buffer = new ArrayBuffer(float32.length * 2);
+/**
+ * Downsamples browser mic PCM (typically 44.1kHz or 48kHz) to 16,000 Hz Int16 PCM
+ * required by Gemini Live API (`audio/pcm;rate=16000`).
+ */
+function resampleAndEncodePcm16Base64(
+  float32: Float32Array,
+  inputSampleRate: number,
+  targetSampleRate = 16000
+): string {
+  let samples = float32;
+  if (inputSampleRate !== targetSampleRate && inputSampleRate > 0) {
+    const ratio = inputSampleRate / targetSampleRate;
+    const newLength = Math.max(1, Math.round(float32.length / ratio));
+    const resampled = new Float32Array(newLength);
+    for (let i = 0; i < newLength; i++) {
+      const srcIdx = i * ratio;
+      const idx0 = Math.floor(srcIdx);
+      const idx1 = Math.min(idx0 + 1, float32.length - 1);
+      const frac = srcIdx - idx0;
+      resampled[i] = float32[idx0] * (1 - frac) + float32[idx1] * frac;
+    }
+    samples = resampled;
+  }
+
+  const buffer = new ArrayBuffer(samples.length * 2);
   const view = new DataView(buffer);
-  for (let i = 0; i < float32.length; i++) {
-    const s = Math.max(-1, Math.min(1, float32[i]));
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
     view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   const bytes = new Uint8Array(buffer);
@@ -70,9 +96,16 @@ export const AICompanionView: React.FC = () => {
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
   const [voiceError, setVoiceError] = useState('');
-  const [transcripts, setTranscripts] = useState<Array<{ who: 'You' | 'Companion'; text: string }>>(
-    []
-  );
+  const [micLevel, setMicLevel] = useState(0);
+  const [transcripts, setTranscripts] = useState<Array<{ who: 'You' | 'Companion'; text: string }>>([]);
+
+  // Reliable Push-to-Talk Voice Turn state (/api/ai/voice-turn)
+  const [pttRecording, setPttRecording] = useState(false);
+  const [pttProcessing, setPttProcessing] = useState(false);
+  const [voicePromptText, setVoicePromptText] = useState('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const pttChunksRef = useRef<Blob[]>([]);
+
   const wsRef = useRef<WebSocket | null>(null);
   const inputCtxRef = useRef<AudioContext | null>(null);
   const outputCtxRef = useRef<AudioContext | null>(null);
@@ -82,10 +115,37 @@ export const AICompanionView: React.FC = () => {
   const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const voiceActiveRef = useRef<boolean>(false);
 
+  const playPcm24kAudio = async (base64Pcm: string) => {
+    try {
+      let ctx = outputCtxRef.current;
+      if (!ctx || ctx.state === 'closed') {
+        ctx = new AudioContext({ sampleRate: 24000 });
+        outputCtxRef.current = ctx;
+      }
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      const audioBuf = base64Pcm24kToAudioBuffer(ctx, base64Pcm);
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuf;
+      source.connect(ctx.destination);
+      const startAt = Math.max(ctx.currentTime + 0.02, nextStartTimeRef.current);
+      source.start(startAt);
+      nextStartTimeRef.current = startAt + audioBuf.duration;
+      activeSourcesRef.current.push(source);
+      source.onended = () => {
+        activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+      };
+    } catch (err) {
+      console.warn('Audio playback error:', err);
+    }
+  };
+
   const stopVoiceSession = () => {
     voiceActiveRef.current = false;
     setVoiceActive(false);
     setVoiceStatus('idle');
+    setMicLevel(0);
     try {
       wsRef.current?.close();
     } catch {
@@ -114,18 +174,21 @@ export const AICompanionView: React.FC = () => {
     activeSourcesRef.current = [];
     try {
       inputCtxRef.current?.close();
-      outputCtxRef.current?.close();
     } catch {
       // ignore
     }
     inputCtxRef.current = null;
-    outputCtxRef.current = null;
     nextStartTimeRef.current = 0;
   };
 
   useEffect(() => {
     return () => {
       stopVoiceSession();
+      try {
+        outputCtxRef.current?.close();
+      } catch {
+        // ignore
+      }
     };
   }, []);
 
@@ -192,15 +255,24 @@ export const AICompanionView: React.FC = () => {
     }
   };
 
+  // Hands-free Gemini Live Voice Session with automatic sample-rate resampling
   const startVoiceSession = async () => {
     setVoiceError('');
     setVoiceStatus('connecting');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       streamRef.current = stream;
 
-      const inputCtx = new AudioContext({ sampleRate: 16000 });
+      const inputCtx = new AudioContext();
       const outputCtx = new AudioContext({ sampleRate: 24000 });
+      await inputCtx.resume();
+      await outputCtx.resume();
       inputCtxRef.current = inputCtx;
       outputCtxRef.current = outputCtx;
       nextStartTimeRef.current = outputCtx.currentTime;
@@ -217,14 +289,25 @@ export const AICompanionView: React.FC = () => {
         const source = inputCtx.createMediaStreamSource(stream);
         const processor = inputCtx.createScriptProcessor(4096, 1, 1);
         processorRef.current = processor;
+
+        // Route through zero-gain node to prevent local echo while keeping onaudioprocess active
+        const silentGain = inputCtx.createGain();
+        silentGain.gain.value = 0;
         source.connect(processor);
-        processor.connect(inputCtx.destination);
+        processor.connect(silentGain);
+        silentGain.connect(inputCtx.destination);
 
         processor.onaudioprocess = (ev) => {
           if (!voiceActiveRef.current || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
             return;
           }
-          const base64 = float32ToPcm16Base64(ev.inputBuffer.getChannelData(0));
+          const raw = ev.inputBuffer.getChannelData(0);
+          let sum = 0;
+          for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
+          const rms = Math.sqrt(sum / raw.length);
+          setMicLevel(Math.min(100, Math.round(rms * 380)));
+
+          const base64 = resampleAndEncodePcm16Base64(raw, inputCtx.sampleRate, 16000);
           wsRef.current.send(JSON.stringify({ audio: base64 }));
         };
       };
@@ -232,7 +315,7 @@ export const AICompanionView: React.FC = () => {
       ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);
         if (msg.error) {
-          setVoiceError(msg.error);
+          setVoiceError(`${msg.error} Try Push-to-Talk Voice below as an instant fallback.`);
           setVoiceStatus('error');
           stopVoiceSession();
           return;
@@ -259,24 +342,13 @@ export const AICompanionView: React.FC = () => {
             nextStartTimeRef.current = outputCtxRef.current.currentTime;
           }
         }
-        if (msg.audio && outputCtxRef.current) {
-          const ctx = outputCtxRef.current;
-          const audioBuf = base64Pcm24kToAudioBuffer(ctx, msg.audio);
-          const source = ctx.createBufferSource();
-          source.buffer = audioBuf;
-          source.connect(ctx.destination);
-          const startAt = Math.max(ctx.currentTime + 0.02, nextStartTimeRef.current);
-          source.start(startAt);
-          nextStartTimeRef.current = startAt + audioBuf.duration;
-          activeSourcesRef.current.push(source);
-          source.onended = () => {
-            activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
-          };
+        if (msg.audio) {
+          void playPcm24kAudio(msg.audio);
         }
       };
 
       ws.onerror = () => {
-        setVoiceError('Live voice connection interrupted.');
+        setVoiceError('Live voice stream interrupted. Use Push-to-Talk Voice below for reliable spoken responses.');
         setVoiceStatus('error');
         stopVoiceSession();
       };
@@ -292,6 +364,110 @@ export const AICompanionView: React.FC = () => {
       );
       setVoiceStatus('error');
       stopVoiceSession();
+    }
+  };
+
+  // Push-to-Talk Turn-Based Voice (Transcribe -> Chat -> Spoken TTS audio)
+  const startPushToTalk = async () => {
+    setVoiceError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      pttChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) pttChunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(pttChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size < 200) return;
+        setPttProcessing(true);
+        try {
+          const reader = new FileReader();
+          const base64 = await new Promise<string>((resolve, reject) => {
+            reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+            reader.onerror = () => reject(new Error('Failed to encode audio'));
+            reader.readAsDataURL(blob);
+          });
+          const res = await apiFetch<{
+            transcript: string;
+            reply: string;
+            audioBase64: string | null;
+          }>('/api/ai/voice-turn', {
+            method: 'POST',
+            body: JSON.stringify({
+              audioBase64: base64,
+              mimeType: recorder.mimeType || 'audio/webm',
+              history: messages.slice(-8),
+            }),
+          });
+          setTranscripts((prev) => [
+            ...prev.slice(-12),
+            { who: 'You', text: res.transcript },
+            { who: 'Companion', text: res.reply },
+          ]);
+          if (res.audioBase64) {
+            await playPcm24kAudio(res.audioBase64);
+          }
+        } catch (err: any) {
+          setVoiceError(err?.message || 'Unable to process voice turn.');
+        } finally {
+          setPttProcessing(false);
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setPttRecording(true);
+    } catch (err: any) {
+      setVoiceError(err?.message || 'Microphone permission denied.');
+    }
+  };
+
+  const stopPushToTalk = () => {
+    setPttRecording(false);
+    try {
+      mediaRecorderRef.current?.stop();
+    } catch {
+      // ignore
+    }
+  };
+
+  const sendSpokenTextPrompt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const prompt = voicePromptText.trim();
+    if (!prompt || pttProcessing) return;
+    setVoicePromptText('');
+    setPttProcessing(true);
+    setVoiceError('');
+    try {
+      const res = await apiFetch<{
+        transcript: string;
+        reply: string;
+        audioBase64: string | null;
+      }>('/api/ai/voice-turn', {
+        method: 'POST',
+        body: JSON.stringify({
+          textPrompt: prompt,
+          history: messages.slice(-8),
+        }),
+      });
+      setTranscripts((prev) => [
+        ...prev.slice(-12),
+        { who: 'You', text: res.transcript },
+        { who: 'Companion', text: res.reply },
+      ]);
+      if (res.audioBase64) {
+        await playPcm24kAudio(res.audioBase64);
+      }
+    } catch (err: any) {
+      setVoiceError(err?.message || 'Unable to generate spoken reply.');
+    } finally {
+      setPttProcessing(false);
     }
   };
 
@@ -356,15 +532,14 @@ export const AICompanionView: React.FC = () => {
             Recovery Companion
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Supportive text coaching, real-time live voice conversations, and fast daily recovery
-            tools.
+            Supportive text coaching, live & push-to-talk AI voice, and fast daily recovery resets.
           </p>
         </div>
 
         <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)] self-start">
           {[
             { id: 'chat' as const, label: 'Text Coach', icon: <MessageSquare className="w-3.5 h-3.5" /> },
-            { id: 'voice' as const, label: 'Live Voice', icon: <AudioLines className="w-3.5 h-3.5" /> },
+            { id: 'voice' as const, label: 'AI Voice', icon: <AudioLines className="w-3.5 h-3.5" /> },
             { id: 'quick' as const, label: 'Fast Tools', icon: <Zap className="w-3.5 h-3.5" /> },
           ].map((item) => (
             <button
@@ -388,7 +563,11 @@ export const AICompanionView: React.FC = () => {
       <div className="rounded-xl bg-[var(--tint-amber)] border border-[var(--border-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)] flex flex-wrap items-center justify-between gap-2">
         <span>
           <strong>Private & Non-Clinical:</strong> Companion chats stay off staff reports. For
-          urgent mental health or relapse crisis support, call or text <strong>988</strong> (24/7).
+          urgent crisis support, call or text{' '}
+          <a href="tel:988" className="underline font-bold text-[var(--text-primary)]">
+            988
+          </a>{' '}
+          (24/7).
         </span>
       </div>
 
@@ -462,71 +641,139 @@ export const AICompanionView: React.FC = () => {
       )}
 
       {tab === 'voice' && (
-        <section className="surface-card p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
+        <section className="surface-card p-5 sm:p-8 flex flex-col items-center text-center space-y-6">
           <div className="max-w-lg space-y-2">
             <h2 className="font-serif-display text-2xl font-semibold">
-              Live Voice Conversation
+              AI Voice Recovery Coach
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
-              Speak naturally in real time. Tap the microphone to start a calm, hands-free voice
-              check-in — you can interrupt anytime just by speaking.
+              Choose <strong>Live Hands-Free Voice</strong> for a continuous conversation, or{' '}
+              <strong>Push-to-Talk</strong> for crisp turn-by-turn spoken coaching on any phone or
+              laptop.
             </p>
           </div>
 
           <div
-            className={`w-36 h-36 rounded-full flex items-center justify-center transition-all duration-300 ${
-              voiceActive
+            className={`w-32 h-32 rounded-full flex items-center justify-center transition-all duration-300 ${
+              voiceActive || pttRecording
                 ? 'bg-[var(--accent-primary)] text-white shadow-xl scale-105 ring-8 ring-[var(--accent-soft)]'
                 : 'bg-[var(--accent-soft)] text-[var(--accent-primary)]'
             }`}
           >
-            {voiceActive ? (
-              <AudioLines className="w-14 h-14 animate-pulse" />
+            {pttProcessing ? (
+              <Loader2 className="w-12 h-12 animate-spin" />
+            ) : voiceActive || pttRecording ? (
+              <AudioLines className="w-12 h-12 animate-pulse" />
             ) : (
-              <Mic className="w-12 h-12" />
+              <Mic className="w-11 h-11" />
             )}
           </div>
 
+          {voiceActive && (
+            <div className="w-48 space-y-1">
+              <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--accent-primary)] transition-all duration-75"
+                  style={{ width: `${Math.max(8, micLevel)}%` }}
+                />
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Microphone Level
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {voiceStatus === 'live'
-                ? 'Live · Listening & Speaking'
+              {pttProcessing
+                ? 'Transcribing & generating spoken reply…'
+                : pttRecording
+                ? 'Recording your message — tap Stop & Send when ready'
+                : voiceStatus === 'live'
+                ? 'Live Hands-Free · Listening & Speaking'
                 : voiceStatus === 'connecting'
                 ? 'Connecting microphone & live session…'
                 : voiceStatus === 'error'
-                ? 'Session paused'
-                : 'Ready to start'}
+                ? 'Voice stream paused'
+                : 'Ready to talk'}
             </div>
-            {voiceError && <p className="text-xs text-red-600 dark:text-red-400">{voiceError}</p>}
+            {voiceError && (
+              <p className="text-xs text-red-600 dark:text-red-400 max-w-md">{voiceError}</p>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {!voiceActive ? (
               <button
                 type="button"
-                disabled={voiceStatus === 'connecting'}
+                disabled={voiceStatus === 'connecting' || pttRecording || pttProcessing}
                 onClick={startVoiceSession}
-                className="btn-primary px-6 py-3 text-sm inline-flex items-center gap-2"
+                className="btn-primary px-5 py-3 text-sm inline-flex items-center gap-2"
               >
-                <Mic className="w-4 h-4" />
-                <span>Start Voice Session</span>
+                <AudioLines className="w-4 h-4" />
+                <span>Start Live Voice</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopVoiceSession}
-                className="rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold px-6 py-3 text-sm inline-flex items-center gap-2 transition"
+                className="rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold px-5 py-3 text-sm inline-flex items-center gap-2 transition"
               >
                 <MicOff className="w-4 h-4" />
-                <span>End Voice Session</span>
+                <span>End Live Voice</span>
               </button>
+            )}
+
+            {!voiceActive && (
+              !pttRecording ? (
+                <button
+                  type="button"
+                  disabled={pttProcessing}
+                  onClick={startPushToTalk}
+                  className="btn-secondary px-5 py-3 text-sm inline-flex items-center gap-2"
+                >
+                  <Mic className="w-4 h-4 text-[var(--accent-primary)]" />
+                  <span>Record Push-to-Talk</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={stopPushToTalk}
+                  className="rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold px-5 py-3 text-sm inline-flex items-center gap-2 transition"
+                >
+                  <Square className="w-4 h-4" />
+                  <span>Stop & Get Spoken Reply</span>
+                </button>
+              )
             )}
           </div>
 
+          {/* Type-to-Voice Spoken Prompt */}
+          <form
+            onSubmit={sendSpokenTextPrompt}
+            className="w-full max-w-xl flex flex-col sm:flex-row gap-2 pt-2 border-t border-[var(--border-subtle)]"
+          >
+            <input
+              type="text"
+              value={voicePromptText}
+              onChange={(e) => setVoicePromptText(e.target.value)}
+              placeholder="Or type a question to hear a calm spoken response…"
+              className="input-field flex-1"
+            />
+            <button
+              type="submit"
+              disabled={pttProcessing || !voicePromptText.trim()}
+              className="btn-secondary px-4 py-2.5 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <Volume2 className="w-4 h-4 text-[var(--accent-primary)]" />
+              <span>Speak Reply</span>
+            </button>
+          </form>
+
           {transcripts.length > 0 && (
-            <div className="w-full max-w-xl text-left rounded-xl bg-[var(--bg-subtle)]/70 p-4 space-y-2 max-h-56 overflow-y-auto">
+            <div className="w-full max-w-xl text-left rounded-xl bg-[var(--bg-subtle)]/70 p-4 space-y-2 max-h-60 overflow-y-auto">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Live Transcript
+                Voice Conversation Transcript
               </div>
               {transcripts.map((t, idx) => (
                 <div key={idx} className="text-xs leading-relaxed">

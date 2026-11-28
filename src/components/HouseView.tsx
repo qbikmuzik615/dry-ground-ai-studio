@@ -3,12 +3,16 @@ import {
   BookOpen,
   Building2,
   Clock,
+  Copy,
   ExternalLink,
   HeartHandshake,
   KeyRound,
+  Mail,
   MapPin,
+  Navigation,
   Phone,
   Save,
+  Share2,
   Wifi,
   X,
 } from 'lucide-react';
@@ -16,6 +20,15 @@ import { useApp } from '../context/AppContext';
 import { FOUNDER_STORY, RESIDENT_HANDBOOK_V1_1_SECTIONS } from '../data/handbookContent';
 import { apiFetch } from '../lib/api';
 import { formatCurrencyCents, getCurfewForTenure } from '../utils/recoveryLogic';
+import {
+  buildAppleMapsDirectionsUrl,
+  buildFacebookShareUrl,
+  buildGoogleMapsDirectionsUrl,
+  DRY_GROUND_CONTACT,
+  formatUsPhone,
+  isValidUsPhone,
+  toTelHref,
+} from '../utils/validation';
 
 interface WifiInfo {
   houseName: string;
@@ -42,6 +55,15 @@ export const HouseView: React.FC = () => {
 
   const curfew = getCurfewForTenure(user?.moveInDate);
 
+  const copyText = async (label: string, val: string) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast(`${label} copied to clipboard.`, 'success');
+    } catch {
+      showToast(`Copy failed — ${label}: ${val}`, 'info');
+    }
+  };
+
   const revealWifi = async (houseId: number) => {
     setWifiLoading(true);
     try {
@@ -59,7 +81,7 @@ export const HouseView: React.FC = () => {
     if (!h) return;
     setEditingHouseId(h.id);
     setEditManagerName(h.managerName);
-    setEditManagerPhone(h.managerPhone);
+    setEditManagerPhone(formatUsPhone(h.managerPhone));
     setEditQuietHours(h.quietHoursSummary);
     setEditMeetingSchedule(h.houseMeetingSchedule);
     setEditWifiSsid('');
@@ -69,11 +91,15 @@ export const HouseView: React.FC = () => {
   const saveHouseConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingHouseId) return;
+    if (!isValidUsPhone(editManagerPhone)) {
+      showToast('Enter a valid 10-digit US phone number for the House Manager.', 'error');
+      return;
+    }
     setSavingHouse(true);
     try {
       const payload: Record<string, string> = {
         managerName: editManagerName,
-        managerPhone: editManagerPhone,
+        managerPhone: formatUsPhone(editManagerPhone),
         quietHoursSummary: editQuietHours,
         houseMeetingSchedule: editMeetingSchedule,
       };
@@ -98,7 +124,7 @@ export const HouseView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="eyebrow-label">Dry Ground Recovery Housing LLC · Nashville, TN</div>
+          <div className="eyebrow-label">{DRY_GROUND_CONTACT.organizationName} · Nashville, TN</div>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
             My House, Handbook & Story.
           </h1>
@@ -146,7 +172,11 @@ export const HouseView: React.FC = () => {
                   <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                     Sun–Thu: <strong>{curfew.sunThu}</strong> · Fri–Sat:{' '}
                     <strong>{curfew.friSat}</strong> · Overnight passes:{' '}
-                    <strong>{curfew.overnightPassEligible ? 'Eligible (with 24h notice)' : 'Unlocks after 30 days'}</strong>
+                    <strong>
+                      {curfew.overnightPassEligible
+                        ? 'Eligible (with 24h notice)'
+                        : 'Unlocks after 30 days'}
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -170,8 +200,11 @@ export const HouseView: React.FC = () => {
               const isMine = house?.id === h.id;
               const canEdit =
                 user?.role === 'admin' || (user?.role === 'manager' && user.houseId === h.id);
-              const canViewWifi =
-                user?.role === 'admin' || user?.houseId === h.id;
+              const canViewWifi = user?.role === 'admin' || user?.houseId === h.id;
+              const fullAddress = `${h.address}, ${h.cityStateZip}`;
+              const originAddress =
+                house && house.id !== h.id ? `${house.address}, ${house.cityStateZip}` : undefined;
+
               return (
                 <div
                   key={h.id}
@@ -195,15 +228,17 @@ export const HouseView: React.FC = () => {
                     <div className="text-xs text-[var(--text-secondary)] space-y-1.5">
                       <div className="flex items-start gap-2">
                         <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />
-                        <span>
-                          {h.address}, {h.cityStateZip}
-                        </span>
+                        <span>{fullAddress}</span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Phone className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-                        <span>
-                          House Manager: {h.managerName} · {h.managerPhone}
-                        </span>
+                        <span>House Manager: {h.managerName} ·</span>
+                        <a
+                          href={toTelHref(h.managerPhone)}
+                          className="font-semibold text-[var(--accent-primary)] hover:underline"
+                        >
+                          {formatUsPhone(h.managerPhone) || h.managerPhone}
+                        </a>
                       </div>
                       <div>Weekly Rent: {formatCurrencyCents(h.weeklyRentCents)}/wk (Fri 8 PM)</div>
                       <div>House Meeting: {h.houseMeetingSchedule}</div>
@@ -213,15 +248,22 @@ export const HouseView: React.FC = () => {
 
                   <div className="flex flex-wrap gap-2 pt-3 border-t border-[var(--border-subtle)]">
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${h.address}, ${h.cityStateZip}`
-                      )}`}
+                      href={buildGoogleMapsDirectionsUrl(fullAddress, originAddress)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
                     >
-                      <span>Directions</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <Navigation className="w-3.5 h-3.5" />
+                      <span>Google Maps</span>
+                    </a>
+                    <a
+                      href={buildAppleMapsDirectionsUrl(fullAddress, originAddress)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+                    >
+                      <span>Apple Maps</span>
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                     {canViewWifi && (
                       <button
@@ -248,6 +290,41 @@ export const HouseView: React.FC = () => {
             })}
           </div>
 
+          {/* Official Dry Ground Contact & Community Bar */}
+          <div className="surface-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="eyebrow-label">Official Organization Contact & Community</div>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] italic max-w-2xl">
+                “{DRY_GROUND_CONTACT.motto}”
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <a
+                href={DRY_GROUND_CONTACT.phoneHref}
+                className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>{DRY_GROUND_CONTACT.phoneDisplay}</span>
+              </a>
+              <a
+                href={DRY_GROUND_CONTACT.emailHref}
+                className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email Dry Ground</span>
+              </a>
+              <a
+                href={DRY_GROUND_CONTACT.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Dry Ground on Facebook</span>
+              </a>
+            </div>
+          </div>
+
           {/* Staff House Config Editor */}
           {editingHouseId && (
             <form onSubmit={saveHouseConfig} className="surface-card p-6 space-y-4">
@@ -264,7 +341,7 @@ export const HouseView: React.FC = () => {
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold">House Manager Name</label>
                   <input
                     type="text"
@@ -274,17 +351,19 @@ export const HouseView: React.FC = () => {
                     className="input-field"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold">House Manager Phone</label>
+                <div className="space-y-1 min-w-0">
+                  <label className="text-xs font-semibold">House Manager Phone (10-digit US)</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
                     required
                     value={editManagerPhone}
-                    onChange={(e) => setEditManagerPhone(e.target.value)}
-                    className="input-field"
+                    onChange={(e) => setEditManagerPhone(formatUsPhone(e.target.value))}
+                    placeholder="(615) 707-3969"
+                    className="input-field font-mono-num"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold">Quiet Hours Summary</label>
                   <input
                     type="text"
@@ -294,7 +373,7 @@ export const HouseView: React.FC = () => {
                     className="input-field"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold">Weekly House Meeting Schedule</label>
                   <input
                     type="text"
@@ -304,7 +383,7 @@ export const HouseView: React.FC = () => {
                     className="input-field"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold">Update Wi-Fi Network Name (optional)</label>
                   <input
                     type="text"
@@ -314,7 +393,7 @@ export const HouseView: React.FC = () => {
                     className="input-field"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <label className="text-xs font-semibold">Update Wi-Fi Password (optional)</label>
                   <input
                     type="text"
@@ -392,15 +471,40 @@ export const HouseView: React.FC = () => {
             <p className="text-sm sm:text-base text-[#cde0d6] leading-relaxed max-w-2xl">
               {FOUNDER_STORY.subquote}
             </p>
-            <a
-              href={FOUNDER_STORY.websiteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/12 hover:bg-white/20 px-4 py-2.5 text-xs font-semibold text-white transition"
-            >
-              <span>Visit drygroundrecovery.com</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <p className="text-xs sm:text-sm text-[#e8d5bf] italic leading-relaxed">
+              “{DRY_GROUND_CONTACT.motto}”
+            </p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <a
+                href={DRY_GROUND_CONTACT.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-white/12 hover:bg-white/20 px-4 py-2.5 text-xs font-semibold text-white transition"
+              >
+                <span>Visit drygroundrecovery.com</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={DRY_GROUND_CONTACT.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-white/12 hover:bg-white/20 px-4 py-2.5 text-xs font-semibold text-white transition"
+              >
+                <span>Follow on Facebook</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={buildFacebookShareUrl(
+                  "Standing firmly on Dry Ground! Proud to be part of Dry Ground Recovery Housing in Nashville, TN. #DryGroundRecovery #RecoveryWorks"
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#ad733c] hover:bg-[#95612f] px-4 py-2.5 text-xs font-semibold text-white transition"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share Encouragement on Facebook</span>
+              </a>
+            </div>
           </div>
 
           <div className="surface-card p-6 sm:p-8 space-y-4">
@@ -443,18 +547,41 @@ export const HouseView: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="rounded-xl bg-[var(--bg-subtle)] p-4 space-y-2 text-sm">
-              <div>
-                <span className="text-xs text-[var(--text-muted)] block">Network (SSID)</span>
-                <span className="font-mono-num font-semibold">{wifiModal.wifiSsid}</span>
+            <div className="rounded-xl bg-[var(--bg-subtle)] p-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-xs text-[var(--text-muted)] block">Network (SSID)</span>
+                  <span className="font-mono-num font-semibold break-all">{wifiModal.wifiSsid}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText('Wi-Fi SSID', wifiModal.wifiSsid)}
+                  className="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1 shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy</span>
+                </button>
               </div>
-              <div>
-                <span className="text-xs text-[var(--text-muted)] block">Password</span>
-                <span className="font-mono-num font-semibold">{wifiModal.wifiPassword}</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-xs text-[var(--text-muted)] block">Password</span>
+                  <span className="font-mono-num font-semibold break-all">
+                    {wifiModal.wifiPassword}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText('Wi-Fi Password', wifiModal.wifiPassword)}
+                  className="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1 shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy</span>
+                </button>
               </div>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
-              Resident-only access. Please do not share house Wi-Fi credentials with non-residents.
+              Resident-only access. Connect to house Wi-Fi before requesting a free Uber WeGo Link
+              ride to the bus stop from Resources.
             </p>
           </div>
         </div>

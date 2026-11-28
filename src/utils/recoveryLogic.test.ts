@@ -12,6 +12,31 @@ import {
   getCurfewForTenure,
   getWeeklyMeetingTarget,
 } from './recoveryLogic';
+import {
+  buildAppleMapsDirectionsUrl,
+  buildFacebookShareUrl,
+  buildGoogleMapsDirectionsUrl,
+  buildUberToBusStopUrl,
+  formatDistanceLabel,
+  formatInitials,
+  formatUsPhone,
+  formatVenmoHandle,
+  getNearestWeGoStopForHouse,
+  getTodaysDevotional,
+  haversineDistanceMiles,
+  isValidInitials,
+  isValidUsPhone,
+  parseDollarsToCents,
+  sanitizeCurrencyInput,
+} from './validation';
+
+import {
+  buildAttendanceRecordsCsv,
+  buildCombinedStaffReportCsv,
+  buildResidentActivityCsv,
+  escapeCsvCell,
+  isSafePushEndpointUrl,
+} from './csvExport';
 
 const FIXED_NOW = new Date('2026-11-24T12:00:00Z');
 
@@ -85,3 +110,132 @@ test('formatCurrencyCents formats weekly rent cleanly', () => {
   assert.equal(formatCurrencyCents(32500), '$325.00');
   assert.equal(formatCurrencyCents(0), '$0.00');
 });
+
+test('US phone formatting and strict 10-digit validation work reliably', () => {
+  assert.equal(formatUsPhone('6157073969'), '(615) 707-3969');
+  assert.equal(formatUsPhone('1-615-707-3969'), '(615) 707-3969');
+  assert.equal(isValidUsPhone('(615) 707-3969'), true);
+  assert.equal(isValidUsPhone('615-707'), false);
+});
+
+test('Currency input sanitizer, dollar parser, Venmo handle, and initials validation work', () => {
+  assert.equal(sanitizeCurrencyInput('$215.50abc'), '215.50');
+  assert.equal(parseDollarsToCents('215.00'), 21500);
+  assert.equal(parseDollarsToCents('$325.50'), 32550);
+  assert.equal(parseDollarsToCents('-10'), null);
+  assert.equal(formatVenmoHandle('DryGroundRecovery'), '@DryGroundRecovery');
+  assert.equal(formatInitials('j h 123'), 'JH');
+  assert.equal(isValidInitials('JH'), true);
+  assert.equal(isValidInitials('J'), false);
+});
+
+test('Haversine distance and Google/Apple/Uber universal links compute accurately', () => {
+  const dist = haversineDistanceMiles(36.0772, -86.7279, 36.1102, -86.7438);
+  assert.ok(dist > 2.0 && dist < 3.0);
+  assert.equal(formatDistanceLabel(0.05), '264 ft');
+  assert.equal(formatDistanceLabel(2.44), '2.4 mi');
+
+  const gUrl = buildGoogleMapsDirectionsUrl('2122 Utopia Ave, Nashville, TN', '3913 Creekside Dr, Nashville, TN');
+  assert.ok(gUrl.includes('google.com/maps/dir/'));
+  assert.ok(gUrl.includes('destination='));
+  assert.ok(gUrl.includes('origin='));
+
+  const aUrl = buildAppleMapsDirectionsUrl('2122 Utopia Ave, Nashville, TN', '3913 Creekside Dr, Nashville, TN');
+  assert.ok(aUrl.includes('maps.apple.com'));
+  assert.ok(aUrl.includes('daddr='));
+
+  const stop = getNearestWeGoStopForHouse('creekside');
+  const uberUrl = buildUberToBusStopUrl({
+    pickupLat: 36.078,
+    pickupLng: -86.725,
+    pickupName: 'Creekside House',
+    pickupAddress: '3913 Creekside Dr, Nashville, TN 37211',
+    dropoffLat: stop.lat,
+    dropoffLng: stop.lng,
+    dropoffName: stop.stopName,
+    dropoffAddress: stop.address,
+  });
+  assert.ok(uberUrl.startsWith('https://m.uber.com/ul/?'));
+  assert.ok(uberUrl.includes('action=setPickup'));
+
+  const fbUrl = buildFacebookShareUrl('Celebrating 30 days on Dry Ground!');
+  assert.ok(fbUrl.includes('facebook.com/sharer/sharer.php'));
+
+  const devo = getTodaysDevotional(FIXED_NOW);
+  assert.ok(devo.title.length > 0 && devo.reflection.length > 0);
+});
+
+test('CSV export neutralizes formula injection and formats RFC-4180 activity and attendance rows', () => {
+  assert.equal(escapeCsvCell('=CMD("calc")'), `"'=CMD(""calc"")"`);
+  assert.equal(escapeCsvCell('+SUM(A1:A2)'), `'+SUM(A1:A2)`);
+  assert.equal(escapeCsvCell('@evil'), `'@evil`);
+  assert.equal(escapeCsvCell('Creekside, Nashville'), '"Creekside, Nashville"');
+
+  const activityCsv = buildResidentActivityCsv([
+    {
+      residentId: 10,
+      residentName: 'Jordan Hale',
+      houseName: 'Creekside House',
+      bedLabel: 'Room 1 · Lower',
+      moveInDate: '2026-10-01',
+      status: 'active',
+      employmentStatus: 'Employed full-time',
+      sponsorName: 'Marcus T.',
+      weeklyCheckinSubmitted: true,
+      meetingsLogged: 5,
+      meetingsVerified: 4,
+      verificationRatePct: 80,
+      choresAssigned: 3,
+      choresCompleted: 2,
+      rentReconciledCents: 21500,
+      rentOutstandingCents: 0,
+    },
+  ]);
+  assert.ok(activityCsv.includes('Resident ID,Resident Name,House'));
+  assert.ok(activityCsv.includes('Jordan Hale,Creekside House'));
+  assert.ok(activityCsv.includes('215.00,0.00'));
+
+  const attendanceCsv = buildAttendanceRecordsCsv([
+    {
+      recordId: 42,
+      meetingDate: '2026-11-22',
+      meetingTime: '19:00',
+      residentName: 'Jordan Hale',
+      houseName: 'Creekside House',
+      fellowship: 'AA',
+      meetingName: 'Unity Group, Last Stop',
+      location: '2122 Utopia Ave',
+      status: 'verified',
+      chairName: 'Sam B.',
+      gpsCheckedIn: true,
+      chairSigned: true,
+      verificationHash: 'abc123',
+      verifiedByName: 'House Manager',
+      verifiedAt: '2026-11-23T01:00:00.000Z',
+    },
+  ]);
+  assert.ok(attendanceCsv.includes('"Unity Group, Last Stop"'));
+  assert.ok(attendanceCsv.includes(',Yes,Yes,abc123,'));
+
+  const combined = buildCombinedStaffReportCsv({
+    exportedAtIso: '2026-11-28T00:00:00.000Z',
+    scopeLabel: 'All Nashville Homes',
+    activityRows: [],
+    attendanceRows: [],
+  });
+  assert.ok(combined.includes('SECTION 1: RESIDENT OPERATIONAL ACTIVITY'));
+  assert.ok(combined.includes('SECTION 2: MEETING ATTENDANCE & VERIFICATION RECORDS'));
+});
+
+test('isSafePushEndpointUrl allows public HTTPS push endpoints and blocks private/internal SSRF targets', () => {
+  assert.equal(isSafePushEndpointUrl('https://fcm.googleapis.com/fcm/send/abc123'), true);
+  assert.equal(isSafePushEndpointUrl('https://updates.push.services.mozilla.com/wpush/v2/xyz'), true);
+  assert.equal(isSafePushEndpointUrl('http://fcm.googleapis.com/fcm/send/abc123'), false);
+  assert.equal(isSafePushEndpointUrl('https://localhost:8080/push'), false);
+  assert.equal(isSafePushEndpointUrl('https://127.0.0.1/push'), false);
+  assert.equal(isSafePushEndpointUrl('https://169.254.169.254/latest/meta-data'), false);
+  assert.equal(isSafePushEndpointUrl('https://10.0.0.5/internal'), false);
+  assert.equal(isSafePushEndpointUrl('https://192.168.1.10/hook'), false);
+});
+
+
