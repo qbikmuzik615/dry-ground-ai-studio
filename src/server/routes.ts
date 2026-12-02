@@ -43,6 +43,12 @@ import {
   ResidentActivityExportRow,
 } from '../utils/csvExport.ts';
 import {
+  evaluateUa12Panel,
+  UA_12_PANEL_SUBSTANCES,
+  type UaStripResult,
+  type UaSubstance,
+} from '../utils/companionOpsHelpers.ts';
+import {
   countUserPushSubscriptions,
   getPublicVapidInfo,
   removePushSubscription,
@@ -2674,6 +2680,292 @@ export function createApiRouter(broadcastMessage: (payload: Record<string, unkno
       }
     }
   );
+
+  // Staff Nightly Curfew Muster, Rapid 12-Panel UA Screening & Shift Handover (Strictly Walled Off from Residents)
+  router.get('/staff/curfew-ua', requireAuth, requireRoles('admin', 'manager'), async (req: AuthRequest, res) => {
+    try {
+      const me = req.dbUser!;
+      const [allHouses, allUsers, opsLogs] = await Promise.all([
+        db.select().from(houses),
+        db.select().from(users),
+        db
+          .select()
+          .from(auditLogs)
+          .where(inArray(auditLogs.targetType, ['curfew_muster', 'ua_screen', 'shift_handover']))
+          .orderBy(desc(auditLogs.createdAt))
+          .limit(200),
+      ]);
+
+      const houseMap = new Map(allHouses.map((h) => [h.id, h.name]));
+      const visibleResidents = allUsers
+        .filter((u) => u.role === 'resident')
+        .filter((u) => (me.role === 'admin' ? true : u.houseId === me.houseId))
+        .map((u) => ({
+          id: u.id,
+          displayName: u.displayName,
+          houseId: u.houseId,
+          houseName: u.houseId ? houseMap.get(u.houseId) || 'Nashville House' : 'Unassigned',
+          bedLabel: u.bedLabel || 'Assigned Bed',
+          phone: u.phone || '',
+          status: u.status,
+        }));
+
+      const visibleResidentIds = new Set(visibleResidents.map((r) => r.id));
+
+      const curfewLogs: Array<Record<string, unknown>> = [];
+      const uaScreens: Array<Record<string, unknown>> = [];
+      const shiftHandovers: Array<Record<string, unknown>> = [];
+
+      for (const row of opsLogs) {
+        let parsedPayload: Record<string, unknown> | null = null;
+        try {
+          parsedPayload = JSON.parse(row.summary);
+        } catch {
+          parsedPayload = null;
+        }
+        if (!parsedPayload) continue;
+
+        const recordHouseId = typeof parsedPayload.houseId === 'number' ? parsedPayload.houseId : null;
+        if (me.role === 'manager' && recordHouseId && recordHouseId !== me.houseId) {
+          continue;
+        }
+
+        if (row.targetType === 'curfew_muster') {
+          const resId = Number(parsedPayload.residentId);
+          if (me.role === 'manager' && Number.isFinite(resId) && !visibleResidentIds.has(resId)) continue;
+          curfewLogs.push({
+            id: row.id,
+            ...parsedPayload,
+            loggedBy: row.actorName,
+            createdAt: row.createdAt,
+          });
+        } else if (row.targetType === 'ua_screen') {
+          const resId = Number(parsedPayload.residentId);
+          if (me.role === 'manager' && Number.isFinite(resId) && !visibleResidentIds.has(resId)) continue;
+          uaScreens.push({
+            id: row.id,
+            ...parsedPayload,
+            loggedBy: row.actorName,
+            createdAt: row.createdAt,
+          });
+        } else if (row.targetType === 'shift_handover') {
+          shiftHandovers.push({
+            id: row.id,
+            ...parsedPayload,
+            loggedBy: row.actorName,
+            createdAt: row.createdAt,
+          });
+        }
+      }
+
+      return res.json({
+        residents: visibleResidents,
+        curfewLogs,
+        uaScreens,
+        shiftHandovers,
+      });
+    } catch (err) {
+      console.error('GET /api/staff/curfew-ua failed:', err);
+      return res.status(500).json({ error: 'Unable to load curfew muster and UA ledger.' });
+    }
+  });
+
+  router.post('/staff/curfew', requireAuth, requireRoles('admin', 'manager'), async (req: AuthRequest, res) => {
+    const schema = z.object({
+      residentId: z.number().int().positive(),
+      status: z.enum(['checked_in', 'pending', 'excused', 'late']),
+      method: z.enum(['Visual In-Person', 'Geo-Fence GPS', 'Keycard QR', 'Approved Pass']),
+      etaNote: z.string().trim().max(120).optional().default(''),
+      notes: z.string().trim().max(400).optional().default(''),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid curfew check-in payload.' });
+    }
+
+    try {
+      const me = req.dbUser!;
+      const targetRows = await db.select().from(users).where(eq(users.id, parsed.data.residentId)).limit(1);
+      if (!targetRows.length || targetRows[0].role !== 'resident') {
+        return res.status(404).json({ error: 'Resident not found.' });
+      }
+      const resident = targetRows[0];
+      if (me.role === 'manager' && resident.houseId !== me.houseId) {
+        return res.status(403).json({ error: 'Managers may only log curfew for their assigned house.' });
+      }
+
+      const houseRows = resident.houseId
+        ? await db.select().from(houses).where(eq(houses.id, resident.houseId)).limit(1)
+        : [];
+      const houseName = houseRows[0]?.name || 'Dry Ground Home';
+      const verifiedAt = new Date().toISOString();
+      const sealHash = computeSha256(
+        `curfew|${resident.id}|${parsed.data.status}|${parsed.data.method}|${me.id}|${verifiedAt}`
+      );
+
+      const payload = {
+        residentId: resident.id,
+        residentName: resident.displayName,
+        bedLabel: resident.bedLabel || 'Assigned Bed',
+        houseId: resident.houseId,
+        houseName,
+        status: parsed.data.status,
+        method: parsed.data.method,
+        etaNote: parsed.data.etaNote,
+        notes: parsed.data.notes,
+        verifiedAt,
+        sealHash,
+      };
+
+      await recordAuditLog({
+        actorId: me.id,
+        actorName: me.displayName,
+        actorRole: me.role,
+        action: 'CURFEW_MUSTER_LOGGED',
+        targetType: 'curfew_muster',
+        targetId: resident.id,
+        summary: JSON.stringify(payload),
+      });
+
+      return res.status(201).json({ record: { ...payload, loggedBy: me.displayName } });
+    } catch (err) {
+      console.error('POST /api/staff/curfew failed:', err);
+      return res.status(500).json({ error: 'Unable to log curfew check-in.' });
+    }
+  });
+
+  router.post('/staff/ua-screen', requireAuth, requireRoles('admin', 'manager'), async (req: AuthRequest, res) => {
+    const panelShape: Record<string, z.ZodTypeAny> = {};
+    for (const code of UA_12_PANEL_SUBSTANCES) {
+      panelShape[code] = z.enum(['neg', 'pos']);
+    }
+    const schema = z.object({
+      residentId: z.number().int().positive(),
+      tempF: z.number().min(70).max(115),
+      panels: z.object(panelShape),
+      refusedOrDilute: z.boolean().optional().default(false),
+      witnessName: z.string().trim().min(2).max(120),
+      lotNumber: z.string().trim().max(60).optional().default('CLIA-12P-2026B'),
+      notes: z.string().trim().max(500).optional().default(''),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Please complete all 12-panel UA fields, temperature, and witness name.' });
+    }
+
+    try {
+      const me = req.dbUser!;
+      const targetRows = await db.select().from(users).where(eq(users.id, parsed.data.residentId)).limit(1);
+      if (!targetRows.length || targetRows[0].role !== 'resident') {
+        return res.status(404).json({ error: 'Resident not found.' });
+      }
+      const resident = targetRows[0];
+      if (me.role === 'manager' && resident.houseId !== me.houseId) {
+        return res.status(403).json({ error: 'Managers may only record UA screens for their assigned house.' });
+      }
+
+      const houseRows = resident.houseId
+        ? await db.select().from(houses).where(eq(houses.id, resident.houseId)).limit(1)
+        : [];
+      const houseName = houseRows[0]?.name || 'Dry Ground Home';
+
+      const typedPanels = parsed.data.panels as Record<UaSubstance, UaStripResult>;
+      const evalResult = evaluateUa12Panel(typedPanels, parsed.data.tempF, parsed.data.refusedOrDilute);
+      const screenedAt = new Date().toISOString();
+      const custodyHash = computeSha256(
+        JSON.stringify({
+          residentId: resident.id,
+          tempF: parsed.data.tempF,
+          panels: typedPanels,
+          determination: evalResult.determination,
+          collector: me.displayName,
+          witness: parsed.data.witnessName,
+          screenedAt,
+        })
+      );
+
+      const payload = {
+        residentId: resident.id,
+        residentName: resident.displayName,
+        houseId: resident.houseId,
+        houseName,
+        tempF: Number(parsed.data.tempF.toFixed(1)),
+        tempValid: evalResult.tempValid,
+        panels: typedPanels,
+        determination: evalResult.determination,
+        positiveAnalytes: evalResult.positiveAnalytes,
+        requiresGcmsSafeHarbor: evalResult.requiresGcmsSafeHarbor,
+        collectorName: me.displayName,
+        witnessName: parsed.data.witnessName,
+        lotNumber: parsed.data.lotNumber,
+        notes: parsed.data.notes,
+        screenedAt,
+        custodyHash,
+      };
+
+      await recordAuditLog({
+        actorId: me.id,
+        actorName: me.displayName,
+        actorRole: me.role,
+        action: 'UA_12_PANEL_RECORDED',
+        targetType: 'ua_screen',
+        targetId: resident.id,
+        summary: JSON.stringify(payload),
+      });
+
+      return res.status(201).json({ record: { ...payload, loggedBy: me.displayName } });
+    } catch (err) {
+      console.error('POST /api/staff/ua-screen failed:', err);
+      return res.status(500).json({ error: 'Unable to record UA screening.' });
+    }
+  });
+
+  router.post('/staff/shift-handover', requireAuth, requireRoles('admin', 'manager'), async (req: AuthRequest, res) => {
+    const schema = z.object({
+      houseId: z.number().int().positive().nullable().optional(),
+      shiftLabel: z.string().trim().min(2).max(80),
+      note: z.string().trim().min(3).max(800),
+      priority: z.enum(['normal', 'attention']).optional().default('normal'),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Please enter a shift handover note.' });
+    }
+
+    try {
+      const me = req.dbUser!;
+      const resolvedHouseId = me.role === 'manager' ? me.houseId : parsed.data.houseId ?? me.houseId ?? null;
+      const houseRows = resolvedHouseId
+        ? await db.select().from(houses).where(eq(houses.id, resolvedHouseId)).limit(1)
+        : [];
+      const houseName = houseRows[0]?.name || 'All Nashville Homes';
+      const loggedAt = new Date().toISOString();
+
+      const payload = {
+        houseId: resolvedHouseId,
+        houseName,
+        shiftLabel: parsed.data.shiftLabel,
+        note: parsed.data.note,
+        priority: parsed.data.priority,
+        loggedAt,
+      };
+
+      await recordAuditLog({
+        actorId: me.id,
+        actorName: me.displayName,
+        actorRole: me.role,
+        action: 'SHIFT_HANDOVER_LOGGED',
+        targetType: 'shift_handover',
+        targetId: resolvedHouseId ?? 0,
+        summary: JSON.stringify(payload),
+      });
+
+      return res.status(201).json({ record: { ...payload, loggedBy: me.displayName } });
+    } catch (err) {
+      console.error('POST /api/staff/shift-handover failed:', err);
+      return res.status(500).json({ error: 'Unable to log shift handover.' });
+    }
+  });
 
   // Audit Log (Admin only)
   router.get('/audit', requireAuth, requireRoles('admin'), async (_req: AuthRequest, res) => {

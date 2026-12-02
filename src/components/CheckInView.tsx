@@ -38,6 +38,10 @@ export const CheckInView: React.FC = () => {
   const [sundayCheckingIn, setSundayCheckingIn] = useState(false);
   const [sundayCheckedIn, setSundayCheckedIn] = useState(false);
   const [moodScore, setMoodScore] = useState<number>(4);
+  const [haltState, setHaltState] = useState<'Grounded' | 'Steady' | 'Restless' | 'Heavy'>('Grounded');
+  const [sleepHours, setSleepHours] = useState<number>(7.0);
+  const [selectedTriggers, setSelectedTriggers] = useState<string[]>(['None / Feeling Strong']);
+  const [gratitudeAnchor, setGratitudeAnchor] = useState('');
   const [answers, setAnswers] = useState<Record<string, string>>({
     q1: 'Yes',
     q2: 'Yes',
@@ -50,6 +54,18 @@ export const CheckInView: React.FC = () => {
   const [privateNote, setPrivateNote] = useState('');
   const [stressTip, setStressTip] = useState<string | null>(null);
   const [stressLoading, setStressLoading] = useState(false);
+
+  const toggleTriggerChip = (label: string) => {
+    setSelectedTriggers((prev) => {
+      if (label === 'None / Feeling Strong') return ['None / Feeling Strong'];
+      const cleaned = prev.filter((item) => item !== 'None / Feeling Strong');
+      if (cleaned.includes(label)) {
+        const next = cleaned.filter((item) => item !== label);
+        return next.length ? next : ['None / Feeling Strong'];
+      }
+      return [...cleaned, label];
+    });
+  };
 
   const loadCheckins = async () => {
     setLoading(true);
@@ -143,12 +159,19 @@ export const CheckInView: React.FC = () => {
         body: JSON.stringify({
           weekOf: getStartOfCurrentWeekIso(),
           moodScore,
-          answers,
+          answers: {
+            ...answers,
+            halt_state: haltState,
+            sleep_hours: `${sleepHours.toFixed(1)} hrs/night`,
+            triggers: selectedTriggers.join(', '),
+            gratitude_anchor: gratitudeAnchor.trim(),
+          },
           privateSummaryNote: privateNote,
         }),
       });
       showToast('Weekly Accountability Check-In saved privately.', 'success');
       setPrivateNote('');
+      setGratitudeAnchor('');
       await loadCheckins();
     } catch (err: any) {
       showToast(err?.message || 'Unable to save weekly check-in.', 'error');
@@ -265,6 +288,102 @@ export const CheckInView: React.FC = () => {
                 <div className="text-[10px] sm:text-[11px] truncate">{MOOD_LABELS[score]}</div>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* HALT & Well-Being Reflection Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-5 border-b border-[var(--border-subtle)]">
+          <div className="space-y-2.5">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+              Mental & Spiritual State (HALT Pulse)
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {(['Grounded', 'Steady', 'Restless', 'Heavy'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setHaltState(st)}
+                  className={`py-2 px-2.5 rounded-xl border text-xs font-semibold transition ${
+                    haltState === st
+                      ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="pt-2 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <label htmlFor="sleep-hours-slider" className="font-semibold text-[var(--text-primary)]">
+                  Average Sleep Quality
+                </label>
+                <span className="font-mono-num font-bold text-[var(--accent-primary)]">
+                  {sleepHours.toFixed(1)} hrs / night
+                </span>
+              </div>
+              <input
+                id="sleep-hours-slider"
+                type="range"
+                min={4}
+                max={10}
+                step={0.5}
+                value={sleepHours}
+                onChange={(e) => setSleepHours(Number(e.target.value))}
+                className="w-full accent-[var(--accent-primary)] cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] font-mono-num text-[var(--text-muted)]">
+                <span>4 hrs</span>
+                <span>7 hrs</span>
+                <span>10 hrs</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] block">
+              Trigger Awareness This Week
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Work Fatigue',
+                'Old Neighborhood Contact',
+                'Family Tension',
+                'Financial Stress',
+                'None / Feeling Strong',
+              ].map((chip) => {
+                const active = selectedTriggers.includes(chip);
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => toggleTriggerChip(chip)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                      active
+                        ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                        : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-1 space-y-1">
+              <label htmlFor="checkin-gratitude-anchor" className="text-xs font-semibold block">
+                Weekly Gratitude Anchor
+              </label>
+              <input
+                id="checkin-gratitude-anchor"
+                type="text"
+                value={gratitudeAnchor}
+                onChange={(e) => setGratitudeAnchor(e.target.value)}
+                placeholder="One win or moment of gratitude from this week..."
+                className="input-field !py-2 !text-xs"
+              />
+            </div>
           </div>
         </div>
 
@@ -407,6 +526,37 @@ export const CheckInView: React.FC = () => {
                   </span>
                 </summary>
                 <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-2.5 text-xs">
+                  {(item.answersJson?.halt_state ||
+                    item.answersJson?.sleep_hours ||
+                    item.answersJson?.triggers ||
+                    item.answersJson?.gratitude_anchor) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-[var(--tint-sage)]/55 p-3">
+                      {item.answersJson?.halt_state && (
+                        <div>
+                          <span className="text-[var(--text-muted)]">HALT Pulse: </span>
+                          <strong>{item.answersJson.halt_state}</strong>
+                        </div>
+                      )}
+                      {item.answersJson?.sleep_hours && (
+                        <div>
+                          <span className="text-[var(--text-muted)]">Avg Sleep: </span>
+                          <strong className="font-mono-num">{item.answersJson.sleep_hours}</strong>
+                        </div>
+                      )}
+                      {item.answersJson?.triggers && (
+                        <div className="sm:col-span-2">
+                          <span className="text-[var(--text-muted)]">Triggers: </span>
+                          <strong>{item.answersJson.triggers}</strong>
+                        </div>
+                      )}
+                      {item.answersJson?.gratitude_anchor && (
+                        <div className="sm:col-span-2">
+                          <span className="text-[var(--text-muted)]">Gratitude: </span>
+                          <strong>{item.answersJson.gratitude_anchor}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {WEEKLY_CHECKIN_QUESTIONS.map((q) => {
                     const ans = item.answersJson?.[q.id];
                     if (!ans) return null;

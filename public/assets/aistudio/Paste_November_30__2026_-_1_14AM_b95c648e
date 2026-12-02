@@ -1,0 +1,1164 @@
+<!-- House Manager & Admin Overview (Modern Dark) -->
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"primary-fixed-dim":"#ffb694","primary":"#ffb694","secondary-fixed":"#c4e7ff","surface-container-low":"#141c29","on-tertiary":"#003825","error":"#ffb4ab","surface-container":"#18202d","surface-tint":"#ffb694","on-surface-variant":"#dbc1b6","tertiary":"#45dfa4","on-primary":"#571f00","tertiary-fixed-dim":"#45dfa4","on-secondary-container":"#00374d","tertiary-container":"#00a675","on-secondary-fixed-variant":"#004c69","surface-variant":"#2d3543","primary-fixed":"#ffdbcc","on-primary-fixed":"#351000","inverse-primary":"#994619","on-primary-fixed-variant":"#7a2f01","on-background":"#dbe2f5","on-error-container":"#ffdad6","on-primary-container":"#4d1b00","error-container":"#93000a","surface-container-highest":"#2d3543","surface-bright":"#323948","on-surface":"#dbe2f5","on-secondary-fixed":"#001e2c","secondary-container":"#00a6e0","on-error":"#690005","inverse-surface":"#dbe2f5","surface-container-high":"#222a38","on-tertiary-fixed-variant":"#005137","inverse-on-surface":"#29313f","secondary":"#7bd0ff","secondary-fixed-dim":"#7bd0ff","primary-container":"#d97746","surface":"#0c1421","on-secondary":"#00354a","on-tertiary-container":"#003220","outline-variant":"#55433b","background":"#0c1421","tertiary-fixed":"#68fcbf","surface-dim":"#0c1421","outline":"#a38c82","surface-container-lowest":"#070e1b","on-tertiary-fixed":"#002114"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-md":"1rem","space-sm":"0.5rem","margin-tablet":"2rem","space-xl":"2.5rem","gutter-tablet":"1.5rem","space-xs":"0.25rem","gutter":"1rem","margin-desktop":"3rem","margin":"1.25rem","space-lg":"1.5rem","gutter-desktop":"2rem"},"fontFamily":{"display-hero":["Outfit"],"body-md":["Geist"],"label-sm":["Geist"],"counter-md":["JetBrains Mono"],"counter-xl-mobile":["JetBrains Mono"],"label-md":["Geist"],"headline-md":["Outfit"],"headline-lg":["Outfit"],"headline-sm":["Outfit"],"body-lg":["Geist"],"headline-lg-mobile":["Outfit"],"body-sm":["Geist"],"display-hero-mobile":["Outfit"],"counter-xl":["JetBrains Mono"]},"fontSize":{"display-hero":["48px",{"lineHeight":"52px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["15px",{"lineHeight":"22px","fontWeight":"400"}],"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"500"}],"counter-md":["24px",{"lineHeight":"28px","fontWeight":"600"}],"counter-xl-mobile":["44px",{"lineHeight":"48px","letterSpacing":"-0.03em","fontWeight":"700"}],"label-md":["14px",{"lineHeight":"18px","fontWeight":"500"}],"headline-md":["22px",{"lineHeight":"28px","fontWeight":"600"}],"headline-lg":["32px",{"lineHeight":"38px","letterSpacing":"-0.015em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"body-lg":["17px",{"lineHeight":"26px","fontWeight":"400"}],"headline-lg-mobile":["26px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"display-hero-mobile":["36px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"counter-xl":["56px",{"lineHeight":"60px","letterSpacing":"-0.03em","fontWeight":"700"}]}}}};</script></head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low/90 backdrop-blur-2xl z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-sm px-space-sm"><div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container shadow-[0_0_24px_rgba(217,119,70,0.35)]"><span class="material-symbols-outlined text-[24px]">arrow_left</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface leading-tight">Dry Ground</span><span class="font-label-sm text-label-sm text-primary tracking-wide uppercase">Recovery Housing</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-headline-sm font-semibold rounded-xl shadow-[0_0_20px_rgba(217,119,70,0.25)]"><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm transition-all duration-200 group bg-primary-container text-on-primary-container font-headline-sm font-semibold rounded-xl shadow-[0_0_20px_rgba(217,119,70,0.25)]" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">space_dashboard</span><span class="font-label-md text-label-md">Overview</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="residents-and-beds" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">bed</span><span class="font-label-md text-label-md">Residents & Beds</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="intake-pipeline" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">assignment_ind</span><span class="font-label-md text-label-md">Intake Pipeline</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="meetings-and-attendance" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">groups</span><span class="font-label-md text-label-md">Meetings & Attendance</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="grievances-and-sos" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110 text-error">emergency_home</span><span class="font-label-md text-label-md">Grievances & SOS</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="compliance-reports" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">verified</span><span class="font-label-md text-label-md">Compliance Reports</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 group" data-path="facility-settings" href="#"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">tune</span><span class="font-label-md text-label-md">Facility Settings</span></a></nav></div><div class="flex flex-col gap-space-sm p-space-sm bg-surface-container/60 rounded-xl backdrop-blur-md"><div class="flex items-center gap-space-xs text-tertiary px-space-xs"><span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span><span class="font-label-sm text-label-sm tracking-wider uppercase font-semibold">24/7 Lifeline Ready</span></div><p class="font-body-sm text-body-sm text-on-surface-variant px-space-xs">Peer support hotline & crisis check-in system operational.</p></div></aside><div class="pl-72 flex flex-col min-h-screen bg-surface-container-lowest"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-low/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.3)] z-40 px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input class="w-full bg-surface-container-lowest/80 text-on-surface placeholder:text-on-surface-variant/60 font-body-sm text-body-sm pl-10 pr-space-md py-space-xs rounded-xl border-0 focus:outline-none focus:ring-1 focus:ring-secondary/50 shadow-inner" placeholder="Search residents, room tags, case files, medication logs..." type="text"/></div><div class="flex items-center gap-space-xs bg-surface-container/90 px-space-sm py-space-xs rounded-xl shadow-sm text-on-surface whitespace-nowrap cursor-pointer hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">domain</span><span class="font-label-sm text-label-sm font-medium">All 3 Houses: Davidson, Thompson, Southeast</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs bg-tertiary-container/20 text-tertiary px-space-sm py-space-xs rounded-full shadow-[0_0_12px_rgba(69,223,164,0.15)]"><span class="w-2 h-2 rounded-full bg-tertiary animate-ping"></span><span class="font-label-sm text-label-sm font-semibold tracking-wide">Live Audit Active</span></div><button class="relative p-space-xs rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(255,182,148,0.8)]"></span></button><div class="flex items-center gap-space-sm pl-space-sm"><div class="flex flex-col text-right"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Marcus T.</span><span class="font-label-sm text-label-sm text-on-surface-variant">Lead House Manager</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 flex-1 w-full bg-surface-container-lowest"><div class="flex flex-col w-full">
+<div class="w-full px-space-lg py-space-lg flex flex-col gap-space-lg">
+<!-- Top Command Header Section -->
+<section class="flex flex-col xl:flex-row xl:items-end justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-widest font-semibold flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            Operational Command • Nashville, TN
+          </span>
+<span class="text-outline-variant font-label-sm">/</span>
+<span class="font-label-sm text-label-sm text-tertiary bg-tertiary-container/20 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">verified_user</span>
+            NARR Level 3 Certified (TN-8820)
+          </span>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary/10 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">hotel</span>
+            32/36 Beds Occupied (89%)
+          </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight font-bold">
+          House Manager Census & Resident Ops
+        </h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+          Real-time accountability dashboard tracking curfew check-ins, sober date milestones, e-sign intake verification, and peer recovery meeting compliance across all 3 houses.
+        </p>
+</div>
+<!-- Quick Action Buttons -->
+<div class="flex items-center gap-space-sm flex-wrap self-start xl:self-end">
+<button class="flex items-center gap-space-xs bg-surface-container-high hover:bg-surface-variant text-on-surface px-space-md py-space-sm rounded-xl font-label-md text-label-md transition-all shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">campaign</span>
+<span>Broadcast Notice</span>
+</button>
+<button class="flex items-center gap-space-xs bg-surface-container-high hover:bg-surface-variant text-on-surface px-space-md py-space-sm rounded-xl font-label-md text-label-md transition-all shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">download</span>
+<span>NARR Audit PDF</span>
+</button>
+<button class="flex items-center gap-space-xs bg-primary-container hover:bg-inverse-primary text-on-primary-container px-space-md py-space-sm rounded-xl font-label-md text-label-md font-semibold transition-all shadow-[0_0_24px_rgba(217,119,70,0.35)] active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>New Resident Intake</span>
+</button>
+</div>
+</section>
+<!-- KPI Metric Cards Grid (4 Units) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Metric 1: Active Residents -->
+<div class="bg-surface-container/70 backdrop-blur-xl p-space-md rounded-xl flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-300">
+<div class="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-secondary/5 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Beds Filled</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">bed</span>
+</span>
+</div>
+<div class="flex items-baseline gap-space-xs mb-space-xs">
+<span class="font-counter-xl text-counter-xl text-on-surface font-bold tracking-tight">32</span>
+<span class="font-counter-md text-counter-md text-on-surface-variant">/ 36</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-tertiary flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+            +2 This Week
+          </span>
+<span class="text-on-surface-variant">4 Openings</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1.5 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-gradient-to-r from-secondary-container to-secondary h-full rounded-full" style="width: 88.8%"></div>
+</div>
+</div>
+<!-- Metric 2: Pending Intakes -->
+<div class="bg-surface-container/70 backdrop-blur-xl p-space-md rounded-xl flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-300">
+<div class="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-primary-container/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Pending Intakes</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+</span>
+</div>
+<div class="flex items-baseline gap-space-xs mb-space-xs">
+<span class="font-counter-xl text-counter-xl text-primary font-bold tracking-tight">3</span>
+<span class="font-label-md text-label-md text-primary-fixed-dim">Apps In Review</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-primary flex items-center gap-1 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+            1 Needs ID Signature
+          </span>
+<span class="text-on-surface-variant">Avg 14h turnaround</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1.5 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 60%"></div>
+</div>
+</div>
+<!-- Metric 3: Nightly Curfew & Muster -->
+<div class="bg-surface-container/70 backdrop-blur-xl p-space-md rounded-xl flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-300">
+<div class="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-tertiary-container/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Curfew Compliance</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+</span>
+</div>
+<div class="flex items-baseline gap-space-xs mb-space-xs">
+<span class="font-counter-xl text-counter-xl text-tertiary font-bold tracking-tight">100%</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Verified</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-tertiary font-medium">32/32 Checked-in</span>
+<span class="text-on-surface-variant">0 Unexcused</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1.5 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+<!-- Metric 4: SOS & Priority Grievance -->
+<div class="bg-surface-container/70 backdrop-blur-xl p-space-md rounded-xl flex flex-col justify-between shadow-lg relative overflow-hidden group hover:bg-surface-container transition-all duration-300">
+<div class="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-error-container/20 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Support & Safety Triage</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[20px]">e911_emergency</span>
+</span>
+</div>
+<div class="flex items-baseline gap-space-xs mb-space-xs">
+<span class="font-counter-xl text-counter-xl text-on-surface font-bold tracking-tight">1</span>
+<span class="font-label-md text-label-md text-tertiary">All Calm / 0 Open</span>
+</div>
+<div class="flex items-center justify-between text-label-sm font-label-sm">
+<span class="text-tertiary flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[16px]">done_all</span>
+            Craving Check-In Dealt
+          </span>
+<span class="text-on-surface-variant">Marcus T. (03:15 AM)</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-1.5 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+</section>
+<!-- Main Content Dual-Column Split -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- LEFT COLUMN (8 of 12 Cols): Census Table + Visual Intake Stepper -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- Card: Resident Clean Time & Roster -->
+<div class="bg-surface-container/70 backdrop-blur-xl rounded-xl p-space-md sm:p-space-lg shadow-xl flex flex-col gap-space-md">
+<!-- Roster Header and House Filters -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">diversity_3</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">
+                  Active Resident Roster & Sobriety Milestones
+                </h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Live Curfew Tracking, Drug Screening & Recovery Progress</span>
+</div>
+</div>
+<!-- House Segment Filter Chips -->
+<div class="flex items-center gap-1.5 bg-surface-container-lowest/80 p-1 rounded-xl self-start sm:self-auto overflow-x-auto">
+<button class="px-3 py-1 rounded-lg text-label-sm font-label-sm font-semibold bg-primary-container text-on-primary-container shadow-sm" type="button">
+                All (32)
+              </button>
+<button class="px-3 py-1 rounded-lg text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+                Davidson (12)
+              </button>
+<button class="px-3 py-1 rounded-lg text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+                Thompson (10)
+              </button>
+<button class="px-3 py-1 rounded-lg text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+                Southeast (10)
+              </button>
+</div>
+</div>
+<!-- Quick Search & Status Bar -->
+<div class="flex items-center justify-between gap-space-md bg-surface-container-low/60 px-space-md py-space-xs rounded-xl">
+<div class="flex items-center gap-space-xs text-on-surface-variant flex-1">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+<span class="font-label-sm text-label-sm">Showing 5 highlighted resident milestones this week</span>
+</div>
+<div class="flex items-center gap-space-sm text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-tertiary"></span> UA Clear</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-secondary"></span> Curfew Signed</span>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-space-sm px-space-sm font-medium">Resident & House</th>
+<th class="py-space-sm px-space-sm font-medium">Clean Time & Chip</th>
+<th class="py-space-sm px-space-sm font-medium">Curfew Muster</th>
+<th class="py-space-sm px-space-sm font-medium">Drug Screen (UA)</th>
+<th class="py-space-sm px-space-sm font-medium text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant/40 font-body-sm text-body-sm">
+<!-- Resident 1: Alex Mercer (Inspired by screenshot Approach 1 hero) -->
+<tr class="hover:bg-surface-container-high/40 transition-colors group">
+<td class="py-space-sm px-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary-container to-primary flex items-center justify-center font-headline-sm font-bold text-on-primary-container shadow-md">
+                        AM
+                      </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-primary transition-colors">
+                          Alex Mercer
+                        </span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">
+                          Davidson • Room 4, Bed B
+                        </span>
+</div>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-counter-md text-counter-md text-tertiary font-bold">47</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Days Sober</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">military_tech</span>
+                        13d to 60-Day Chip
+                      </span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                      In at 9:45 PM
+                    </span>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<span class="text-on-surface font-label-sm font-semibold">12-Panel Negative</span>
+<span class="text-on-surface-variant text-[11px]">Nov 12 • Staff: MT</span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Log Clinical Note" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="View Full File" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Resident 2: Jordan Miller (Inspired by tablet overview) -->
+<tr class="hover:bg-surface-container-high/40 transition-colors group">
+<td class="py-space-sm px-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center font-headline-sm font-bold shadow-md">
+                        JM
+                      </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-secondary transition-colors">
+                          Jordan Miller
+                        </span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">
+                          Davidson • Room 2, Bed A
+                        </span>
+</div>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-counter-md text-counter-md text-tertiary font-bold">14</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Days Sober</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">workspace_premium</span>
+                        2-Week Milestone Hit
+                      </span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+                      Late Shift Pass (10 PM)
+                    </span>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<span class="text-on-surface font-label-sm font-semibold">12-Panel Negative</span>
+<span class="text-on-surface-variant text-[11px]">Nov 10 • Staff: KR</span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Log Clinical Note" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="View Full File" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Resident 3: Marcus K. (Thompson House leader) -->
+<tr class="hover:bg-surface-container-high/40 transition-colors group">
+<td class="py-space-sm px-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-tertiary-container/40 text-tertiary flex items-center justify-center font-headline-sm font-bold shadow-md">
+                        MK
+                      </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-tertiary transition-colors">
+                            Marcus Kowalski
+                          </span>
+<span class="font-label-sm text-[10px] bg-primary/20 text-primary px-1.5 py-0.2 rounded font-bold uppercase">Peer Lead</span>
+</div>
+<span class="text-on-surface-variant font-body-sm text-body-sm">
+                          Thompson • Room 1, Bed B
+                        </span>
+</div>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-counter-md text-counter-md text-tertiary font-bold">88</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Days Sober</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">stars</span>
+                        2d to 90-Day Coin!
+                      </span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                      In at 9:30 PM
+                    </span>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<span class="text-on-surface font-label-sm font-semibold">12-Panel Negative</span>
+<span class="text-on-surface-variant text-[11px]">Nov 08 • Staff: MT</span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Log Clinical Note" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="View Full File" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Resident 4: Robert S. -->
+<tr class="hover:bg-surface-container-high/40 transition-colors group">
+<td class="py-space-sm px-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-headline-sm font-bold shadow-md">
+                        RS
+                      </div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-primary transition-colors">
+                          Robert Vance S.
+                        </span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">
+                          Thompson • Room 3, Bed A
+                        </span>
+</div>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-counter-md text-counter-md text-tertiary font-bold">32</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Days Sober</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">military_tech</span>
+                        30-Day Coin Awarded
+                      </span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                      In at 9:55 PM
+                    </span>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<span class="text-on-surface font-label-sm font-semibold">12-Panel Negative</span>
+<span class="text-on-surface-variant text-[11px]">Nov 11 • Staff: KR</span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Log Clinical Note" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="View Full File" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Resident 5: Thomas W. (Intake Phase) -->
+<tr class="hover:bg-surface-container-high/40 transition-colors group">
+<td class="py-space-sm px-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-container/30 text-primary-fixed-dim flex items-center justify-center font-headline-sm font-bold shadow-md">
+                        TW
+                      </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold group-hover:text-primary transition-colors">
+                            Thomas Wayne
+                          </span>
+<span class="font-label-sm text-[10px] bg-secondary/20 text-secondary px-1.5 py-0.2 rounded font-medium uppercase">Phase 1</span>
+</div>
+<span class="text-on-surface-variant font-body-sm text-body-sm">
+                          Davidson • Room 5, Bed B
+                        </span>
+</div>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-counter-md text-counter-md text-primary font-bold">5</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Days Sober</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary-fixed-dim flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">chevron_left</span>
+                        Buddy: Marcus K.
+                      </span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                      In at 9:15 PM
+                    </span>
+</td>
+<td class="py-space-sm px-space-sm">
+<div class="flex flex-col">
+<span class="text-primary font-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">pending</span>
+                        Pending Confirmation
+                      </span>
+<span class="text-on-surface-variant text-[11px]">Lab sent 11/13</span>
+</div>
+</td>
+<td class="py-space-sm px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Log Clinical Note" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" title="View Full File" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Pagination / Quick View -->
+<div class="flex items-center justify-between pt-space-xs text-label-sm font-label-sm text-on-surface-variant">
+<span>Displaying 5 of 32 total residents</span>
+<a class="text-primary hover:text-primary-fixed transition-colors flex items-center gap-1 font-semibold" href="#">
+              View All 32 Bed Assignments
+              <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Section: Intake Workflow Pipeline & Stepper -->
+<div class="bg-surface-container/70 backdrop-blur-xl rounded-xl p-space-md sm:p-space-lg shadow-xl flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-xl bg-tertiary-container/20 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">flowsheet</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                  Intake & eSign Document Verification Flow
+                </h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+                  Integrated with Dry Ground Recovery Handbook & Legal Rules
+                </span>
+</div>
+</div>
+<a class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1 font-medium" href="#">
+              View Pipeline (3 Active)
+              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</a>
+</div>
+<!-- 4-Stage Stepper Track -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-sm pt-space-xs">
+<!-- Step 1 -->
+<div class="bg-surface-container-low/90 p-space-sm rounded-xl flex flex-col gap-space-xs relative">
+<div class="flex items-center justify-between">
+<span class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary font-counter-md text-[13px] flex items-center justify-center font-bold">1</span>
+<span class="font-label-sm text-[11px] text-tertiary bg-tertiary/10 px-2 py-0.5 rounded-full font-semibold">2 Completed</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold mt-1">Verify ID & SSN</span>
+<p class="font-body-sm text-[12px] text-on-surface-variant">Voter card, TN State ID, Medicaid & birth certificate copy.</p>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2">
+<div class="bg-tertiary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="bg-surface-container-low/90 p-space-sm rounded-xl flex flex-col gap-space-xs relative">
+<div class="flex items-center justify-between">
+<span class="w-6 h-6 rounded-full bg-primary-container text-on-primary-container font-counter-md text-[13px] flex items-center justify-center font-bold">2</span>
+<span class="font-label-sm text-[11px] text-primary bg-primary/10 px-2 py-0.5 rounded-full font-semibold">1 Pending</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold mt-1">House Rules & Agreement</span>
+<p class="font-body-sm text-[12px] text-on-surface-variant">Curfew policy, chores, random UA agreement, and fee schedule.</p>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2">
+<div class="bg-primary h-full rounded-full" style="width: 65%"></div>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="bg-surface-container-low/90 p-space-sm rounded-xl flex flex-col gap-space-xs relative">
+<div class="flex items-center justify-between">
+<span class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant font-counter-md text-[13px] flex items-center justify-center font-bold">3</span>
+<span class="font-label-sm text-[11px] text-secondary bg-secondary/10 px-2 py-0.5 rounded-full font-semibold">Ready</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold mt-1">Referral & Background</span>
+<p class="font-body-sm text-[12px] text-on-surface-variant">Detox discharge summary, probation officer contacts, crisis contacts.</p>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2">
+<div class="bg-secondary h-full rounded-full" style="width: 30%"></div>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="bg-surface-container-low/90 p-space-sm rounded-xl flex flex-col gap-space-xs relative">
+<div class="flex items-center justify-between">
+<span class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant font-counter-md text-[13px] flex items-center justify-center font-bold">4</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant bg-surface-container-highest px-2 py-0.5 rounded-full font-semibold">Upcoming</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface font-semibold mt-1">Room & Bed Allocation</span>
+<p class="font-body-sm text-[12px] text-on-surface-variant">Assign room tag, bus pass (3 yr), peer recovery buddy pairing.</p>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2">
+<div class="bg-outline h-full rounded-full" style="width: 0%"></div>
+</div>
+</div>
+</div>
+<!-- Quick Move-In Action Banner -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between bg-primary-container/15 p-space-sm rounded-xl gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[24px] text-primary">draw</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">
+                  Applicant M.B. submitted Signed Tennessee House Agreement
+                </span>
+<span class="font-body-sm text-[13px] text-on-surface-variant">
+                  Ready for House Manager countersignature & Bed 2B allocation.
+                </span>
+</div>
+</div>
+<button class="bg-primary-container hover:bg-inverse-primary text-on-primary-container px-space-md py-1.5 rounded-lg font-label-sm text-label-sm font-semibold transition-all shrink-0" type="button">
+              Review & Countersign
+            </button>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN (4 of 12 Cols): Needs Attention, Meetings & Manager Log -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- Card: Needs Attention & Action Triage -->
+<div class="bg-surface-container/70 backdrop-blur-xl rounded-xl p-space-md shadow-xl flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-primary">warning</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Needs Attention</h3>
+</div>
+<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-[11px] font-bold flex items-center justify-center">
+              3
+            </span>
+</div>
+<!-- Attention Item 1 -->
+<div class="bg-surface-container-low/80 p-space-sm rounded-xl flex items-start gap-space-sm hover:bg-surface-container-high transition-colors cursor-pointer group">
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">
+                  Intake: Marcus B. (M.B.)
+                </span>
+<span class="text-[11px] text-on-surface-variant shrink-0">15m ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Uploaded TN Driver License & Signed Recovery Handbook.
+              </p>
+</div>
+</div>
+<!-- Attention Item 2 -->
+<div class="bg-surface-container-low/80 p-space-sm rounded-xl flex items-start gap-space-sm hover:bg-surface-container-high transition-colors cursor-pointer group">
+<div class="w-8 h-8 rounded-lg bg-secondary/20 text-secondary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">build</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate group-hover:text-secondary transition-colors">
+                  Thompson House HVAC Check
+                </span>
+<span class="text-[11px] text-on-surface-variant shrink-0">1h ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Thermostat zone 2 requested calibration by peer leader.
+              </p>
+</div>
+</div>
+<!-- Attention Item 3 -->
+<div class="bg-surface-container-low/80 p-space-sm rounded-xl flex items-start gap-space-sm hover:bg-surface-container-high transition-colors cursor-pointer group">
+<div class="w-8 h-8 rounded-lg bg-tertiary-container/30 text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">departure_board</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate group-hover:text-tertiary transition-colors">
+                  Curfew Exemption Request
+                </span>
+<span class="text-[11px] text-on-surface-variant shrink-0">2h ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Jordan M. night shift slip at logistics center verified.
+              </p>
+</div>
+</div>
+</div>
+<!-- Card: Meeting Shuttle & Transit Attendance -->
+<div class="bg-surface-container/70 backdrop-blur-xl rounded-xl p-space-md shadow-xl flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-secondary">groups</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Tonight's Meetings</h3>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-secondary/15 px-2 py-0.5 rounded-full font-medium">
+              WeGo Transit & Van
+            </span>
+</div>
+<!-- Meeting 1 Detail -->
+<div class="p-space-sm bg-surface-container-low/80 rounded-xl flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-secondary/20 text-secondary font-label-sm font-bold flex items-center justify-center">AA</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Midtown Group</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-medium">7:00 PM CST</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant text-[13px]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">location_on</span>
+                1234 Music Row Ave
+              </span>
+<span class="text-tertiary font-medium">8 Residents RSVP</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/30 text-[12px] text-on-surface-variant">
+<span>Van Shuttle Departure: 6:30 PM</span>
+<span class="text-on-surface font-medium">Driver: Marcus T.</span>
+</div>
+</div>
+<!-- Meeting 2 Detail -->
+<div class="p-space-sm bg-surface-container-low/80 rounded-xl flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-tertiary-container/30 text-tertiary font-label-sm font-bold flex items-center justify-center">NA</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Recovery Together</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">8:00 PM CST</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant text-[13px]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">location_on</span>
+                890 Thompson Ln
+              </span>
+<span class="text-tertiary font-medium">5 Residents RSVP</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/30 text-[12px] text-on-surface-variant">
+<span>Bus Pass Route #4 (WeGo)</span>
+<span class="text-on-surface font-medium">Buddy System</span>
+</div>
+</div>
+<!-- Transit Pass Meter -->
+<div class="bg-surface-container-lowest/80 p-space-sm rounded-xl flex flex-col gap-1.5">
+<div class="flex justify-between items-center text-label-sm font-label-sm">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-tertiary">directions_bus</span>
+                Active WeGo 3-Year Passes: 32/32
+              </span>
+<span class="text-tertiary font-semibold">100% Active</span>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full">
+<div class="bg-tertiary h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+</div>
+<!-- Card: On-Duty House Manager Shift Log -->
+<div class="bg-surface-container/70 backdrop-blur-xl rounded-xl p-space-md shadow-xl flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-primary">assignment</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">House Manager Log</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Lead: Marcus T.</span>
+</div>
+<div class="bg-surface-container-lowest/60 p-space-sm rounded-xl flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary font-semibold">Shift Handover Note</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant">Today, 2:40 PM</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface leading-relaxed">
+              "Davidson common room chore rotation was fully compliant. Pantry restocked with Second Harvest supplies. Weekly house business meeting set for 6:15 PM sharp prior to Midtown fellowship."
+            </p>
+</div>
+<!-- Quick Log Input Prompt -->
+<div class="flex items-center gap-space-xs mt-space-xs">
+<input class="bg-surface-container-lowest/90 text-on-surface placeholder:text-on-surface-variant/50 font-body-sm text-body-sm px-space-sm py-space-xs rounded-xl flex-1 focus:outline-none focus:ring-1 focus:ring-secondary/50" placeholder="Add instant shift observation..." type="text"/>
+<button class="bg-surface-container-high hover:bg-surface-variant text-on-surface p-space-xs rounded-xl transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">send</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>
+
+<!-- Haven Sanctuary - Administrator House Overview -->
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&amp;family=JetBrains+Mono:wght@400..700&amp;family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tint-lavender":"#f1edf7","dark-primary":"#4da38a","on-secondary":"#ffffff","dark-surface":"#17231f","on-secondary-container":"#3c6c53","on-primary-container":"#83a89d","secondary-container":"#b7eccc","on-primary":"#ffffff","tertiary-container":"#552d00","dark-canvas":"#101916","error":"#ba1a1a","surface-container-high":"#eae8e2","primary-fixed-dim":"#a8cec3","surface-container-lowest":"#ffffff","surface-variant":"#e4e2dd","text-ink":"#1a2420","canvas-linen":"#f6f4ee","on-background":"#1b1c18","text-muted":"#67776f","outline-variant":"#c1c8c4","primary-container":"#193d35","inverse-on-surface":"#f3f1eb","on-tertiary-fixed":"#2e1600","secondary":"#38684f","surface-container-highest":"#e4e2dd","surface-bright":"#fbf9f3","text-moss":"#4e5d56","fellowship-alanon":"#7c3aed","error-crimson":"#991b1b","secondary-fixed-dim":"#9fd2b3","inverse-primary":"#a8cec3","on-primary-fixed":"#00201a","tertiary-fixed-dim":"#fdb87b","error-container":"#ffdad6","tint-amber":"#f8efe4","inverse-surface":"#30312d","on-error-container":"#93000a","on-error":"#ffffff","on-tertiary-fixed-variant":"#6a3b07","tint-sky":"#ebf2f6","secondary-fixed":"#baeecf","surface-tint":"#42655c","surface-container-low":"#f5f3ed","on-secondary-fixed":"#002112","tertiary-fixed":"#ffdcc1","on-primary-fixed-variant":"#2a4d45","background":"#fbf9f3","sidebar-pine":"#16362e","surface-subtle":"#efece4","outline":"#717976","on-tertiary-container":"#d29359","on-secondary-fixed-variant":"#1f4f38","fellowship-ca":"#d97706","fellowship-aa":"#2563eb","tertiary":"#361b00","border-hairline":"#e4dfd3","fellowship-na":"#059669","surface-container":"#f0eee8","tint-sage":"#ebf2ec","primary-fixed":"#c4ebdf","surface-alabaster":"#ffffff","primary":"#002720","on-surface-variant":"#414846","surface-dim":"#dcdad4","surface":"#fbf9f3","on-tertiary":"#ffffff","on-surface":"#1b1c18"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-lg":"1.5rem","gutter-desktop":"1.5rem","space-md":"1rem","gutter-mobile":"0.75rem","margin-desktop":"2.5rem","margin-mobile":"1rem","space-xl":"2.25rem","space-sm":"0.5rem","margin":"1.5rem","gutter":"1.25rem","space-xs":"0.25rem"},"fontFamily":{"headline-lg":["Fraunces"],"headline-lg-mobile":["Fraunces"],"body-md":["Plus Jakarta Sans"],"title-md":["Plus Jakarta Sans"],"display-xl":["Fraunces"],"stat-counter":["JetBrains Mono"],"label-eyebrow":["Plus Jakarta Sans"],"display-xl-mobile":["Fraunces"],"label-ui":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Fraunces"],"body-sm":["Plus Jakarta Sans"]},"fontSize":{"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg-mobile":["24px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"22px","fontWeight":"400"}],"title-md":["18px",{"lineHeight":"26px","fontWeight":"600"}],"display-xl":["48px",{"lineHeight":"54px","letterSpacing":"-0.02em","fontWeight":"600"}],"stat-counter":["32px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-eyebrow":["11px",{"lineHeight":"16px","letterSpacing":"0.12em","fontWeight":"700"}],"display-xl-mobile":["32px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"600"}],"label-ui":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"26px","fontWeight":"400"}],"headline-md":["22px",{"lineHeight":"28px","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}};</script></head><body class="bg-canvas-linen font-body-md text-text-ink min-h-screen"><aside class="fixed left-0 top-0 h-full w-64 bg-sidebar-pine text-on-primary z-50 flex flex-col justify-between py-6 px-4 shadow-[0_8px_24px_-4px_rgba(22,54,46,0.12)]"><div class="flex flex-col gap-6"><div class="px-2 flex items-start gap-3"><div class="w-9 h-9 rounded-lg bg-primary-container border border-outline-variant/30 flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-secondary-fixed text-[20px]">park</span></div><div class="flex flex-col"><span class="font-headline-md text-title-md text-surface-bright leading-tight tracking-tight">Haven Sanctuary</span><span class="font-label-eyebrow text-label-eyebrow uppercase text-primary-fixed-dim/80 tracking-widest">DRY GROUND • NASHVILLE</span></div></div><div class="px-2"><div class="px-3 py-2 rounded-lg bg-dark-canvas/50 border border-outline-variant/20 flex items-center justify-between text-surface-variant"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[16px] text-secondary-fixed-dim">verified_user</span><span class="font-label-ui text-label-ui text-surface-bright">Staff Console</span></div><span class="w-2 h-2 rounded-full bg-secondary-fixed-dim"></span></div></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-surface-bright font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.1)]"><a aria-current="page" class="flex items-center justify-between px-3 py-2.5 rounded-lg transition-all bg-primary-container text-surface-bright font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.1)]" data-path="dashboard" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">space_dashboard</span><span class="font-body-md text-body-md">Dashboard</span></div></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="residents" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">groups</span><span class="font-body-md text-body-md">Residents</span></div></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="intake" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">how_to_reg</span><span class="font-body-md text-body-md">Intake</span></div></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="meetings" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">diversity_1</span><span class="font-body-md text-body-md">Meetings</span></div></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="requests" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">assignment_late</span><span class="font-body-md text-body-md">Requests</span></div><span class="px-2 py-0.5 rounded-full text-label-ui font-label-ui bg-secondary-fixed text-on-secondary-fixed">2</span></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="documents" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">folder_shared</span><span class="font-body-md text-body-md">Documents</span></div></a><a class="flex items-center justify-between px-3 py-2.5 rounded-lg text-primary-fixed-dim/90 hover:bg-dark-surface hover:text-surface-bright transition-all" data-path="reports" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">analytics</span><span class="font-body-md text-body-md">Reports</span></div></a></nav></div><div class="pt-4 px-2 border-t border-outline-variant/20 flex flex-col gap-3"><div class="flex items-center justify-between text-primary-fixed-dim/70"><div class="flex flex-col"><span class="font-label-ui text-label-ui text-surface-bright font-medium">Dry Ground Recovery</span><span class="font-body-sm text-body-sm text-primary-fixed-dim/70">Davidson County • TN</span></div><span class="material-symbols-outlined text-[18px] text-secondary-fixed-dim">nature_people</span></div><div class="text-label-eyebrow font-label-eyebrow uppercase text-primary-fixed-dim/50 tracking-wider">Est. 2021 • 501(c)(3) Sober Living</div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface-bright/90 backdrop-blur-xl border-b border-border-hairline z-40 flex items-center justify-between px-gutter-desktop shadow-[0_1px_8px_rgba(22,54,46,0.03)]"><div class="flex items-center gap-4"><div class="relative flex items-center"><button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container border border-border-hairline text-text-ink hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[18px] text-secondary">cottage</span><span class="font-body-md text-body-md font-medium">All 3 homes</span><span class="material-symbols-outlined text-[18px] text-text-moss">expand_more</span></button></div><div class="hidden md:flex items-center gap-2 text-text-moss"><span class="font-label-eyebrow text-label-eyebrow uppercase tracking-wide">Status</span><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-body-sm text-body-sm">32 / 36 Beds Occupied</span></div></div><div class="flex items-center gap-4"><div class="relative"><button aria-label="Notifications" class="w-9 h-9 rounded-lg bg-surface-container border border-border-hairline flex items-center justify-center text-text-ink hover:bg-surface-container-high transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px] text-text-moss">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error-crimson"></span></button></div><div class="flex items-center gap-3 pl-2 border-l border-border-hairline"><div class="flex flex-col text-right hidden sm:flex"><span class="font-body-md text-body-md font-semibold text-text-ink leading-tight">E. Walker</span><span class="font-label-ui text-label-ui text-text-moss">Lead Operator</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 bg-canvas-linen min-h-screen w-full px-gutter-desktop py-space-lg"><div class="flex flex-col w-full">
+<!-- Top Greeting & Header Metadata -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+<div class="flex flex-col">
+<span class="font-label-eyebrow text-label-eyebrow uppercase text-text-moss tracking-widest mb-1">Administrator</span>
+<h1 class="font-headline-lg text-headline-lg text-text-ink tracking-tight">House overview</h1>
+</div>
+<!-- Quick Filter / Summary Status Pill -->
+<div class="flex items-center gap-2 self-start md:self-auto bg-surface-alabaster px-3 py-1.5 rounded-xl shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-body-sm text-body-sm text-text-moss">Last synced: <span class="font-semibold text-text-ink">Just now</span></span>
+<span class="mx-1 text-outline-variant">•</span>
+<span class="font-label-ui text-label-ui text-secondary font-medium">Davidson &amp; Thompson Houses</span>
+</div>
+</div>
+<!-- KPI Cards Grid (4 Columns matching tablet spec) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<!-- Card 1: Residents -->
+<div class="bg-tint-sage/80 hover:bg-tint-sage transition-all duration-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-secondary text-[24px]">groups</span>
+<span class="font-label-ui text-label-ui font-semibold text-secondary flex items-center gap-0.5 bg-surface-alabaster/70 px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +2 this week
+        </span>
+</div>
+<div class="flex flex-col mt-1">
+<span class="font-stat-counter text-stat-counter text-text-ink tracking-tight">18</span>
+<span class="font-body-sm text-body-sm text-text-moss font-medium mt-0.5">Residents</span>
+</div>
+</div>
+<!-- Card 2: Pending intakes -->
+<div class="bg-tint-amber/80 hover:bg-tint-amber transition-all duration-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-fellowship-ca text-[24px]">assignment_ind</span>
+<span class="font-label-ui text-label-ui font-semibold text-tertiary-container bg-surface-alabaster/70 px-2 py-0.5 rounded-full">
+          Needs review
+        </span>
+</div>
+<div class="flex flex-col mt-1">
+<span class="font-stat-counter text-stat-counter text-text-ink tracking-tight">3</span>
+<span class="font-body-sm text-body-sm text-text-moss font-medium mt-0.5">Pending intakes</span>
+</div>
+</div>
+<!-- Card 3: Check-ins -->
+<div class="bg-tint-sage/80 hover:bg-tint-sage transition-all duration-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-secondary text-[24px]">check_circle</span>
+<span class="font-label-ui text-label-ui font-semibold text-secondary flex items-center gap-0.5 bg-surface-alabaster/70 px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]">arrow_upward</span> 100% on time
+        </span>
+</div>
+<div class="flex flex-col mt-1">
+<span class="font-stat-counter text-stat-counter text-text-ink tracking-tight">12</span>
+<span class="font-body-sm text-body-sm text-text-moss font-medium mt-0.5">Check-ins</span>
+</div>
+</div>
+<!-- Card 4: Requests -->
+<div class="bg-tint-lavender/80 hover:bg-tint-lavender transition-all duration-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-fellowship-alanon text-[24px]">chat_bubble</span>
+<span class="font-label-ui text-label-ui font-semibold text-fellowship-alanon bg-surface-alabaster/70 px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-fellowship-alanon"></span> New today
+        </span>
+</div>
+<div class="flex flex-col mt-1">
+<span class="font-stat-counter text-stat-counter text-text-ink tracking-tight">2</span>
+<span class="font-body-sm text-body-sm text-text-moss font-medium mt-0.5">Requests</span>
+</div>
+</div>
+</div>
+<!-- Main Split Layout (Left 2/3 primary, Right 1/3 secondary) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT PRIMARY COLUMN (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-6">
+<!-- Residents Roster Card -->
+<div class="bg-surface-alabaster rounded-2xl p-6 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+<div class="flex items-center gap-2">
+<h2 class="font-title-md text-title-md text-text-ink font-semibold">Residents</h2>
+<span class="font-label-ui text-label-ui px-2 py-0.5 rounded-full bg-surface-subtle text-text-moss font-bold">18</span>
+</div>
+<!-- Search input -->
+<div class="relative w-full sm:w-64">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">search</span>
+<input class="w-full bg-surface-container-low text-text-ink placeholder-text-muted font-body-sm text-body-sm pl-9 pr-3 py-2 rounded-xl focus:outline-none focus:bg-surface-alabaster focus:shadow-sm transition-all" id="residentSearch" placeholder="Search residents..." type="text"/>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto -mx-2 sm:mx-0">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-subtle/50 text-text-moss">
+<th class="py-2.5 px-4 font-label-eyebrow text-label-eyebrow uppercase tracking-wider rounded-l-xl">Resident</th>
+<th class="py-2.5 px-3 font-label-eyebrow text-label-eyebrow uppercase tracking-wider">House</th>
+<th class="py-2.5 px-3 font-label-eyebrow text-label-eyebrow uppercase tracking-wider">Clean Date</th>
+<th class="py-2.5 px-3 font-label-eyebrow text-label-eyebrow uppercase tracking-wider">Status</th>
+<th class="py-2.5 px-4 font-label-eyebrow text-label-eyebrow uppercase tracking-wider text-right rounded-r-xl">Action</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-text-ink" id="residentTableBody">
+<!-- Row 1: JD -->
+<tr class="hover:bg-canvas-linen/70 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-secondary font-semibold font-label-ui text-label-ui flex items-center justify-center shrink-0">JD</div>
+<span class="font-medium text-text-ink">J.D.</span>
+</div>
+</td>
+<td class="py-3 px-3 text-text-moss font-body-sm text-body-sm">Davidson</td>
+<td class="py-3 px-3 font-body-sm text-body-sm text-text-ink">Apr 2, 2025</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-ui font-label-ui font-medium bg-tint-sage text-secondary">
+                    Active
+                  </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button aria-label="Row actions for J.D." class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-text-muted hover:text-text-ink hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</td>
+</tr>
+<!-- Row 2: MK -->
+<tr class="hover:bg-canvas-linen/70 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tint-amber text-tertiary-container font-semibold font-label-ui text-label-ui flex items-center justify-center shrink-0">MK</div>
+<span class="font-medium text-text-ink">M.K.</span>
+</div>
+</td>
+<td class="py-3 px-3 text-text-moss font-body-sm text-body-sm">Thompson</td>
+<td class="py-3 px-3 font-body-sm text-body-sm text-text-ink">Mar 18, 2025</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-ui font-label-ui font-medium bg-tint-sage text-secondary">
+                    Active
+                  </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button aria-label="Row actions for M.K." class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-text-muted hover:text-text-ink hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</td>
+</tr>
+<!-- Row 3: RS -->
+<tr class="hover:bg-canvas-linen/70 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tint-sky text-fellowship-aa font-semibold font-label-ui text-label-ui flex items-center justify-center shrink-0">RS</div>
+<span class="font-medium text-text-ink">R.S.</span>
+</div>
+</td>
+<td class="py-3 px-3 text-text-moss font-body-sm text-body-sm">Southeast</td>
+<td class="py-3 px-3 font-body-sm text-body-sm text-text-ink">Feb 27, 2025</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-ui font-label-ui font-medium bg-tint-sage text-secondary">
+                    Active
+                  </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button aria-label="Row actions for R.S." class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-text-muted hover:text-text-ink hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</td>
+</tr>
+<!-- Row 4: TW -->
+<tr class="hover:bg-canvas-linen/70 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-secondary font-semibold font-label-ui text-label-ui flex items-center justify-center shrink-0">TW</div>
+<span class="font-medium text-text-ink">T.W.</span>
+</div>
+</td>
+<td class="py-3 px-3 text-text-moss font-body-sm text-body-sm">Davidson</td>
+<td class="py-3 px-3 font-body-sm text-body-sm text-text-ink">Jan 14, 2025</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-ui font-label-ui font-medium bg-tint-sage text-secondary">
+                    Active
+                  </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button aria-label="Row actions for T.W." class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-text-muted hover:text-text-ink hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</td>
+</tr>
+<!-- Row 5: AL -->
+<tr class="hover:bg-canvas-linen/70 transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-tint-amber text-tertiary-container font-semibold font-label-ui text-label-ui flex items-center justify-center shrink-0">AL</div>
+<span class="font-medium text-text-ink">A.L.</span>
+</div>
+</td>
+<td class="py-3 px-3 text-text-moss font-body-sm text-body-sm">Thompson</td>
+<td class="py-3 px-3 font-body-sm text-body-sm text-text-ink">Dec 30, 2024</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-ui font-label-ui font-medium bg-tint-sage text-secondary">
+                    Active
+                  </span>
+</td>
+<td class="py-3 px-4 text-right">
+<button aria-label="Row actions for A.L." class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-text-muted hover:text-text-ink hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Intake Workflow Card -->
+<div class="bg-surface-alabaster rounded-2xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[22px]">assignment</span>
+<h2 class="font-title-md text-title-md text-text-ink font-semibold">Intake workflow</h2>
+</div>
+<a class="font-label-ui text-label-ui text-secondary font-semibold hover:underline flex items-center gap-1 group" href="#">
+            View all intakes
+            <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+</a>
+</div>
+<!-- 3-Step Horizontal Intake Pipeline -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch relative">
+<!-- Step 1: Verify ID -->
+<div class="bg-surface-container-low rounded-xl p-4 flex flex-col justify-between hover:bg-surface-container transition-colors relative">
+<div class="flex items-start justify-between mb-3">
+<div class="w-9 h-9 rounded-lg bg-surface-alabaster text-secondary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-secondary text-surface-bright flex items-center justify-center">
+<span class="material-symbols-outlined text-[15px]">check</span>
+</div>
+</div>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-text-ink mb-1">Verify ID</h3>
+<p class="font-body-sm text-body-sm text-text-moss leading-relaxed">Confirm government ID &amp; basic information</p>
+</div>
+</div>
+<!-- Step 2: Review Signed Handbook -->
+<div class="bg-surface-container-low rounded-xl p-4 flex flex-col justify-between hover:bg-surface-container transition-colors relative">
+<div class="flex items-start justify-between mb-3">
+<div class="w-9 h-9 rounded-lg bg-surface-alabaster text-tertiary-container flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-text-moss flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+</div>
+</div>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-text-ink mb-1">Review signed handbook</h3>
+<p class="font-body-sm text-body-sm text-text-moss leading-relaxed">Rules, responsibilities &amp; house agreement</p>
+</div>
+</div>
+<!-- Step 3: Archive PDF -->
+<div class="bg-surface-container-low rounded-xl p-4 flex flex-col justify-between hover:bg-surface-container transition-colors relative">
+<div class="flex items-start justify-between mb-3">
+<div class="w-9 h-9 rounded-lg bg-surface-alabaster text-text-moss flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container-high text-text-muted flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+</div>
+<div>
+<h3 class="font-body-md text-body-md font-semibold text-text-ink mb-1">Archive PDF</h3>
+<p class="font-body-sm text-body-sm text-text-moss leading-relaxed">Merge ID + signed rules and file to resident record</p>
+</div>
+</div>
+</div>
+<!-- Nashville Sanctuary Mission Footer Note -->
+<div class="mt-4 pt-3 flex items-center justify-between text-text-muted text-body-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
+<span class="font-body-sm text-body-sm">Automated Tennessee Recovery Housing compliance audit logging active</span>
+</div>
+<span class="font-label-ui text-label-ui font-medium text-text-moss">NARR Standard 3.0</span>
+</div>
+</div>
+</div>
+<!-- RIGHT SECONDARY COLUMN (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-6">
+<!-- Needs Attention Card -->
+<div class="bg-surface-alabaster rounded-2xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-fellowship-ca text-[22px]">warning</span>
+<h2 class="font-title-md text-title-md text-text-ink font-semibold">Needs attention</h2>
+</div>
+<span class="font-label-ui text-label-ui w-6 h-6 rounded-full bg-tint-amber text-tertiary-container font-bold flex items-center justify-center">
+            3
+          </span>
+</div>
+<!-- Attention Item 1 -->
+<div class="flex flex-col gap-2.5">
+<a class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between group" href="#">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-lg bg-tint-amber text-tertiary-container flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">contact_page</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-text-ink group-hover:text-secondary transition-colors">Intake: M.B.</span>
+<span class="font-body-sm text-body-sm text-text-moss">ID &amp; handbook pending</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-text-muted group-hover:text-text-ink group-hover:translate-x-0.5 transition-all">chevron_right</span>
+</a>
+<!-- Attention Item 2 -->
+<a class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between group" href="#">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-lg bg-tint-lavender text-fellowship-alanon flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">report_problem</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-text-ink group-hover:text-secondary transition-colors">Grievance submitted</span>
+<span class="font-body-sm text-body-sm text-text-moss">Review by house manager</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-text-muted group-hover:text-text-ink group-hover:translate-x-0.5 transition-all">chevron_right</span>
+</a>
+<!-- Attention Item 3 -->
+<a class="p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between group" href="#">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-lg bg-tint-sage text-secondary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">star</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-text-ink group-hover:text-secondary transition-colors">Feedback (resident)</span>
+<span class="font-body-sm text-body-sm text-text-moss">New message</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-text-muted group-hover:text-text-ink group-hover:translate-x-0.5 transition-all">chevron_right</span>
+</a>
+</div>
+</div>
+<!-- Quick Actions Card -->
+<div class="bg-surface-alabaster rounded-2xl p-6 shadow-sm flex flex-col">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-secondary text-[22px]">bolt</span>
+<h2 class="font-title-md text-title-md text-text-ink font-semibold">Quick actions</h2>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Button 1: Deep Spruce Primary Action -->
+<button class="w-full bg-primary-container hover:bg-sidebar-pine text-surface-bright font-body-md text-body-md font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99]" id="btnNewIntake" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+            New intake
+          </button>
+<!-- Button 2: Muted Sage Action -->
+<button class="w-full bg-secondary-fixed/50 hover:bg-secondary-fixed text-on-secondary-fixed font-body-md text-body-md font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.99]" id="btnAnnouncement" type="button">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+            Send announcement
+          </button>
+</div>
+<!-- Serene House Insight / Affirmation Banner -->
+<div class="mt-5 p-4 rounded-xl bg-canvas-linen flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-surface-alabaster text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]">park</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-eyebrow text-label-eyebrow uppercase text-secondary font-bold">Cumberland Morning Note</span>
+<p class="font-body-sm text-body-sm text-text-ink mt-0.5 italic">
+              "Sobriety is built one quiet routine at a time. All 3 homes passed curfew checks without incident."
+            </p>
+</div>
+</div>
+</div>
+<!-- House Distribution Snapshot Mini-Card -->
+<div class="bg-surface-alabaster rounded-2xl p-5 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-ui text-label-ui uppercase tracking-wider text-text-moss font-semibold">Home Capacity</span>
+<span class="font-label-ui text-label-ui text-secondary font-bold">89% Full</span>
+</div>
+<div class="w-full bg-surface-subtle h-2 rounded-full overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 50%;"></div>
+<div class="bg-secondary h-full" style="width: 39%;"></div>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-text-muted">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>Davidson (10/12)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Thompson (8/10)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Simple client-side search filter for resident roster
+  document.getElementById('residentSearch')?.addEventListener('input', function(e) {
+    const term = e.target.value.toLowerCase().trim();
+    const rows = document.querySelectorAll('#residentTableBody tr');
+    
+    rows.forEach(row => {
+      const text = row.textContent.toLowerCase();
+      if (text.includes(term)) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  });
+
+  // Micro-interaction for quick action buttons
+  document.getElementById('btnNewIntake')?.addEventListener('click', function() {
+    const originalText = this.innerHTML;
+    this.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">refresh</span> Opening intake portal...';
+    setTimeout(() => {
+      this.innerHTML = originalText;
+    }, 1200);
+  });
+
+  document.getElementById('btnAnnouncement')?.addEventListener('click', function() {
+    const originalText = this.innerHTML;
+    this.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Composer ready';
+    setTimeout(() => {
+      this.innerHTML = originalText;
+    }, 1200);
+  });
+</script></main></div></body></html>

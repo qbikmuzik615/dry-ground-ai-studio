@@ -1,20 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Anchor,
   AudioLines,
+  Check,
+  Edit3,
   Loader2,
   MessageSquare,
   Mic,
   MicOff,
+  Phone,
   PhoneCall,
   Send,
   Shield,
   Sparkles,
   Square,
   Volume2,
+  Wind,
+  X,
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiFetch } from '../lib/api';
+import { getBoxBreathingState } from '../utils/companionOpsHelpers';
+import { toTelHref } from '../utils/validation';
 
 interface ChatTurn {
   role: 'user' | 'model';
@@ -73,9 +81,54 @@ function base64Pcm24kToAudioBuffer(ctx: AudioContext, base64: string): AudioBuff
 }
 
 export const AICompanionView: React.FC = () => {
-  const { user, refreshProfile, showToast } = useApp();
+  const { user, house, refreshProfile, showToast } = useApp();
   const [tab, setTab] = useState<'chat' | 'voice' | 'quick'>('chat');
   const [optingIn, setOptingIn] = useState(false);
+
+  // Interactive Box Breathing 4-4-4-4 Pacer state
+  const [breathingOpen, setBreathingOpen] = useState(false);
+  const [breathingSeconds, setBreathingSeconds] = useState(0);
+
+  // Private Personal Sober Anchor (stored strictly on resident device)
+  const anchorKey = `dryground_sober_anchor_v1_${user?.id ?? 'guest'}`;
+  const [soberAnchor, setSoberAnchor] = useState<string>(() => {
+    try {
+      return (
+        localStorage.getItem(anchorKey) ||
+        'I am building a steady, honest life in Nashville—one clear day, one meeting, and one promise kept at a time.'
+      );
+    } catch {
+      return 'I am building a steady, honest life in Nashville—one clear day, one meeting, and one promise kept at a time.';
+    }
+  });
+  const [editingAnchor, setEditingAnchor] = useState(false);
+  const [anchorDraft, setAnchorDraft] = useState(soberAnchor);
+
+  useEffect(() => {
+    if (!breathingOpen) {
+      setBreathingSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setBreathingSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [breathingOpen]);
+
+  const breathingState = getBoxBreathingState(breathingSeconds);
+
+  const saveSoberAnchor = () => {
+    const cleaned = anchorDraft.trim();
+    if (!cleaned) return;
+    setSoberAnchor(cleaned);
+    try {
+      localStorage.setItem(anchorKey, cleaned);
+    } catch {
+      // ignore storage errors
+    }
+    setEditingAnchor(false);
+    showToast('Personal Sober Anchor saved privately.', 'success');
+  };
 
   // Multi-turn Chat state (gemini-4-hydrogen)
   const [messages, setMessages] = useState<ChatTurn[]>([
@@ -559,36 +612,182 @@ export const AICompanionView: React.FC = () => {
         </div>
       </div>
 
-      {/* Crisis safety footer/notice */}
-      <div className="rounded-xl bg-[var(--tint-amber)] border border-[var(--border-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)] flex flex-wrap items-center justify-between gap-2">
-        <span>
-          <strong>Private & Non-Clinical:</strong> Companion chats stay off staff reports. For
-          urgent crisis support, call or text{' '}
-          <a href="tel:988" className="underline font-bold text-[var(--text-primary)]">
-            988
-          </a>{' '}
-          (24/7).
-        </span>
+      {/* Twilight Companion Orb + Personal Sober Anchor + Direct Support Strip */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Immersive Twilight Listening Orb Hero */}
+        <section className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#0e1917] via-[#132924] to-[#1a1f2e] text-white border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5 shadow-md">
+          <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+            <div
+              className={`absolute inset-0 rounded-full bg-gradient-to-tr from-[#38b28c]/35 via-[#d4965b]/25 to-[#6b97f0]/35 blur-md transition-transform duration-700 ${
+                voiceActive || pttRecording ? 'scale-115 opacity-100' : 'scale-95 opacity-75'
+              }`}
+            />
+            <div className="relative w-22 h-22 rounded-full bg-gradient-to-br from-[#1f5c4c] via-[#173f36] to-[#2c4666] border border-white/25 flex items-center justify-center shadow-inner">
+              {voiceActive || pttRecording ? (
+                <div className="flex items-end gap-1 h-7" aria-label="Voice waveform active">
+                  {[0.5, 0.9, 1, 0.75, 0.6].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-1 rounded-full bg-[#7ee6c4] animate-pulse"
+                      style={{ height: `${Math.round(h * 26)}px`, animationDelay: `${i * 110}ms` }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <Sparkles className="w-8 h-8 text-[#9be8cf]" />
+              )}
+            </div>
+          </div>
+
+          <div className="flex-1 min-w-0 text-center sm:text-left space-y-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9be8cf]">
+              {voiceActive || pttRecording ? 'Listening · Private Voice Channel' : '24/7 Grounding & AI Voice'}
+            </div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-white">
+              Calm support whenever urges or stress hit.
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Launch hands-free voice coaching, run a 4-4-4-4 box breathing reset, or tap a HALT
+              check-in below. Strictly invisible to staff.
+            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setTab('voice')}
+                className="px-3.5 py-2 rounded-xl bg-[#38b28c] hover:bg-[#2d9978] text-[#081713] text-xs font-bold inline-flex items-center gap-1.5 transition"
+              >
+                <AudioLines className="w-3.5 h-3.5" />
+                <span>{voiceActive ? 'Return to Live Voice' : 'Open AI Voice'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBreathingOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+              >
+                <Wind className="w-3.5 h-3.5 text-[#9be8cf]" />
+                <span>Box Breathing 4-4-4-4</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Editable Personal Sober Anchor + Direct-Dial Human Support */}
+        <section className="lg:col-span-5 surface-card p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="eyebrow-label inline-flex items-center gap-1.5">
+                <Anchor className="w-3.5 h-3.5" />
+                <span>Personal Sober Anchor</span>
+              </div>
+              {!editingAnchor && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnchorDraft(soberAnchor);
+                    setEditingAnchor(true);
+                  }}
+                  className="text-xs font-semibold text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  <span>Edit</span>
+                </button>
+              )}
+            </div>
+
+            {editingAnchor ? (
+              <div className="space-y-2">
+                <textarea
+                  rows={3}
+                  value={anchorDraft}
+                  onChange={(e) => setAnchorDraft(e.target.value)}
+                  className="input-field !text-xs resize-y"
+                  placeholder="Write your personal reason for staying sober today..."
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingAnchor(false)}
+                    className="btn-secondary px-3 py-1.5 text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveSoberAnchor}
+                    className="btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Save Anchor</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm font-serif-display italic text-[var(--text-primary)] leading-relaxed bg-[var(--tint-sage)]/55 rounded-xl p-3.5 border border-[var(--border-subtle)]">
+                “{soberAnchor}”
+              </p>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            {house?.managerPhone ? (
+              <a
+                href={toTelHref(house.managerPhone)}
+                className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span>Call House Mgr ({house.managerName.split(' ')[0]})</span>
+              </a>
+            ) : null}
+            <a
+              href="tel:988"
+              className="px-3 py-2 rounded-xl bg-[var(--tint-amber)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold inline-flex items-center gap-1.5 hover:opacity-90"
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-[var(--accent-warm)]" />
+              <span>988 Lifeline (24/7)</span>
+            </a>
+          </div>
+        </section>
       </div>
 
       {tab === 'chat' && (
         <section className="surface-card flex flex-col h-[560px]">
-          <div className="p-4 border-b border-[var(--border-subtle)] flex flex-wrap gap-2">
-            {[
-              'Help me plan a structured sober day today',
-              'I am feeling triggered and stressed after work',
-              'Give me a Step 4 reflection prompt',
-              'How should I follow up with Nashville staffing agencies?',
-            ].map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => void sendChatMessage(prompt)}
-                className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--accent-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition"
-              >
-                {prompt}
-              </button>
-            ))}
+          <div className="p-4 border-b border-[var(--border-subtle)] space-y-2">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Quick HALT & Recovery Check-In Prompts
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                {
+                  label: 'Hungry / Low Energy',
+                  prompt: 'I am feeling worn down, hungry, and low energy after a long day. Help me reset.',
+                },
+                {
+                  label: 'Craving / Trigger Alert',
+                  prompt: 'I am experiencing a craving and feeling triggered right now. Walk me through the next 15 minutes.',
+                },
+                {
+                  label: 'Lonely / Need to Vent',
+                  prompt: 'I feel isolated and lonely tonight and want to talk through it without spiraling.',
+                },
+                {
+                  label: "Can't Sleep / Anxious",
+                  prompt: 'My mind is racing tonight and I cannot sleep. Help me calm down and ground myself.',
+                },
+                {
+                  label: 'Step 4 Inventory',
+                  prompt: 'Give me a steady, non-judgmental Step 4 moral inventory reflection prompt.',
+                },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => void sendChatMessage(item.prompt)}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--accent-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] font-medium transition"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
@@ -836,6 +1035,76 @@ export const AICompanionView: React.FC = () => {
             </div>
           )}
         </section>
+      )}
+
+      {/* Interactive Box Breathing 4-4-4-4 Modal */}
+      {breathingOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="box-breathing-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-[#101c19] text-white border border-white/15 p-6 space-y-6 text-center shadow-2xl">
+            <div className="flex items-start justify-between gap-2 text-left">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8be4c7]">
+                  Cycle {breathingState.cycleNumber} · 4-4-4-4 Grounding
+                </div>
+                <h3 id="box-breathing-title" className="font-serif-display text-2xl font-semibold mt-0.5">
+                  Box Breathing Pacer
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBreathingOpen(false)}
+                aria-label="Close breathing pacer"
+                className="p-2 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="py-6 flex items-center justify-center">
+              <div
+                className="w-40 h-40 rounded-full bg-gradient-to-br from-[#2b7a64] to-[#1a4339] border-2 border-[#7ee6c4]/60 flex flex-col items-center justify-center shadow-2xl transition-transform duration-1000 ease-in-out"
+                style={{ transform: `scale(${breathingState.scale})` }}
+              >
+                <div className="text-lg font-serif-display font-semibold tracking-wide text-white">
+                  {breathingState.phase}
+                </div>
+                <div className="font-mono-num text-3xl font-bold text-[#9be8cf] mt-1">
+                  {breathingState.secondsRemaining}s
+                </div>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-200">{breathingState.instruction}</p>
+
+            <div className="grid grid-cols-4 gap-1.5 text-[11px] font-mono-num">
+              {(['Inhale', 'Hold', 'Exhale', 'Rest'] as const).map((ph) => (
+                <div
+                  key={ph}
+                  className={`py-1.5 rounded-lg border ${
+                    breathingState.phase === ph
+                      ? 'bg-[#38b28c]/25 border-[#7ee6c4] text-white font-bold'
+                      : 'bg-white/5 border-white/10 text-slate-400'
+                  }`}
+                >
+                  {ph} 4s
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setBreathingOpen(false)}
+              className="w-full py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold transition"
+            >
+              Finish Breathing Session
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

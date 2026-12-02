@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { 'colors': { 'error': '#ffb4ab', 'inverse-primary': '#994619', 'outline-variant': '#55433b', 'tertiary-fixed': '#68fcbf', 'on-tertiary-fixed-variant': '#005137', 'surface-variant': '#2d3543', 'on-primary-container': '#4d1b00', 'on-secondary-fixed-variant': '#004c69', 'secondary': '#7bd0ff', 'primary-fixed': '#ffdbcc', 'on-surface': '#dbe2f5', 'inverse-surface': '#dbe2f5', 'on-surface-variant': '#dbc1b6', 'on-tertiary-fixed': '#002114', 'on-error-container': '#ffdad6', 'on-secondary': '#00354a', 'inverse-on-surface': '#29313f', 'surface-bright': '#323948', 'secondary-fixed': '#c4e7ff', 'outline': '#a38c82', 'on-primary-fixed': '#351000', 'on-error': '#690005', 'on-tertiary': '#003825', 'on-primary-fixed-variant': '#7a2f01', 'on-background': '#dbe2f5', 'surface-container-highest': '#2d3543', 'on-primary': '#571f00', 'secondary-fixed-dim': '#7bd0ff', 'surface-container-high': '#222a38', 'tertiary': '#45dfa4', 'on-secondary-container': '#00374d', 'surface-container-low': '#141c29', 'on-tertiary-container': '#003220', 'surface-container': '#18202d', 'primary': '#ffb694', 'background': '#0c1421', 'primary-container': '#d97746', 'on-secondary-fixed': '#001e2c', 'surface-container-lowest': '#070e1b', 'surface': '#0c1421', 'surface-tint': '#ffb694', 'secondary-container': '#00a6e0', 'tertiary-fixed-dim': '#45dfa4', 'tertiary-container': '#00a675', 'error-container': '#93000a', 'surface-dim': '#0c1421', 'primary-fixed-dim': '#ffb694' }, 'borderRadius': { 'DEFAULT': '0.25rem', 'lg': '0.5rem', 'xl': '0.75rem', 'full': '9999px' }, 'spacing': { 'space-lg': '1.5rem', 'gutter': '1rem', 'space-md': '1rem', 'gutter-desktop': '2rem', 'space-xs': '0.25rem', 'margin': '1.25rem', 'margin-desktop': '3rem', 'gutter-tablet': '1.5rem', 'margin-tablet': '2rem', 'space-sm': '0.5rem', 'space-xl': '2.5rem' }, 'fontFamily': { 'display-hero': ['Outfit'], 'label-sm': ['Geist'], 'counter-xl': ['JetBrains Mono'], 'counter-xl-mobile': ['JetBrains Mono'], 'counter-md': ['JetBrains Mono'], 'display-hero-mobile': ['Outfit'], 'headline-md': ['Outfit'], 'headline-sm': ['Outfit'], 'headline-lg-mobile': ['Outfit'], 'body-lg': ['Geist'], 'headline-lg': ['Outfit'], 'body-sm': ['Geist'], 'body-md': ['Geist'], 'label-md': ['Geist'] }, 'fontSize': { 'display-hero': ['48px', { 'lineHeight': '52px', 'letterSpacing': '-0.02em', 'fontWeight': '700' }], 'label-sm': ['12px', { 'lineHeight': '16px', 'letterSpacing': '0.02em', 'fontWeight': '500' }], 'counter-xl': ['56px', { 'lineHeight': '60px', 'letterSpacing': '-0.03em', 'fontWeight': '700' }], 'counter-xl-mobile': ['44px', { 'lineHeight': '48px', 'letterSpacing': '-0.03em', 'fontWeight': '700' }], 'counter-md': ['24px', { 'lineHeight': '28px', 'fontWeight': '600' }], 'display-hero-mobile': ['36px', { 'lineHeight': '40px', 'letterSpacing': '-0.02em', 'fontWeight': '700' }], 'headline-md': ['22px', { 'lineHeight': '28px', 'fontWeight': '600' }], 'headline-sm': ['18px', { 'lineHeight': '24px', 'fontWeight': '600' }], 'headline-lg-mobile': ['26px', { 'lineHeight': '32px', 'letterSpacing': '-0.015em', 'fontWeight': '600' }], 'body-lg': ['17px', { 'lineHeight': '26px', 'fontWeight': '400' }], 'headline-lg': ['32px', { 'lineHeight': '38px', 'letterSpacing': '-0.015em', 'fontWeight': '600' }], 'body-sm': ['13px', { 'lineHeight': '18px', 'fontWeight': '400' }], 'body-md': ['15px', { 'lineHeight': '22px', 'fontWeight': '400' }], 'label-md': ['14px', { 'lineHeight': '18px', 'fontWeight': '500' }] } } } };</script></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen selection:bg-primary-container selection:text-on-primary-container"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest/90 backdrop-blur-2xl z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-16 px-space-md flex items-center justify-between bg-surface-container-low/40"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">shield_with_house</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight leading-none">Dry Ground</span><span class="font-label-sm text-label-sm text-primary uppercase tracking-widest mt-0.5">Recovery Ops</span></div></div><span class="px-space-xs py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold tracking-wide">NARR L3</span></div><div class="px-space-md py-space-sm"><div class="bg-surface-container/60 rounded-xl p-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-secondary text-[18px]">apartment</span><span class="font-label-md text-label-md font-medium text-on-surface">Davidson House</span></div><span class="material-symbols-outlined text-on-surface-variant text-[16px]">unfold_more</span></div></div><div class="px-space-md pt-space-xs"><p class="px-space-sm pb-space-xs font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Operations Command</p><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-semibold shadow-[0_0_16px_rgba(217,119,70,0.25)]"><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="muster-curfew" href="#"><span class="material-symbols-outlined text-[20px]">verified_user</span><span class="font-label-md text-label-md">Muster &amp; Curfew</span></a><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="urinalysis-ua-logs" href="#"><span class="material-symbols-outlined text-[20px]">science</span><span class="font-label-md text-label-md">Urinalysis (UA) Logs</span></a><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="resident-roster" href="#"><span class="material-symbols-outlined text-[20px]">groups</span><span class="font-label-md text-label-md">Resident Roster</span></a><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="intake-queue" href="#"><span class="material-symbols-outlined text-[20px]">person_add</span><span class="font-label-md text-label-md">Intake Queue</span><span class="ml-auto px-1.5 py-0.5 rounded-full bg-secondary-container/20 text-secondary font-counter-md text-[11px] leading-tight">3</span></a><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="shift-handovers" href="#"><span class="material-symbols-outlined text-[20px]">sync_alt</span><span class="font-label-md text-label-md">Shift Handovers</span></a><a class="flex items-center gap-space-sm px-space-sm py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="narr-compliance" href="#"><span class="material-symbols-outlined text-[20px]">gavel</span><span class="font-label-md text-label-md">NARR Compliance</span></a></nav></div></div><div class="p-space-md bg-surface-container-low/30"><div class="p-space-sm rounded-xl bg-surface-container/80 flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-tertiary"></span></span><span class="font-label-sm text-label-sm text-on-surface-variant">Lifeline SOS Ready</span></div><button class="px-space-xs py-1 rounded-lg bg-error-container/20 hover:bg-error-container hover:text-on-error text-error font-label-sm text-label-sm transition-colors flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">emergency</span>Urgent</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-2xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="w-full h-16 px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-high/60 px-space-sm py-1.5 rounded-full"><span class="material-symbols-outlined text-secondary text-[16px]">bed</span><span class="font-label-sm text-label-sm text-on-surface-variant">Occupancy:</span><span class="font-counter-md text-label-md font-bold text-tertiary">12/12 Beds</span><span class="px-1.5 py-0.5 rounded-full bg-tertiary-container/30 text-tertiary font-label-sm text-[10px] uppercase font-semibold">At Capacity</span></div><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-error-container/20 text-error"><span class="material-symbols-outlined text-[15px]">priority_high</span><span class="font-label-sm text-label-sm font-semibold tracking-wide">Triage (1 Overdue Curfew)</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant bg-surface-container-low/70 px-space-sm py-1.5 rounded-lg"><span class="material-symbols-outlined text-[16px]">schedule</span><span class="font-counter-md text-label-md text-on-surface font-medium">21:42:18 EST</span></div><div class="h-5 w-px bg-surface-container-highest"></div><div class="flex items-center gap-space-sm"><div class="flex flex-col items-end"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Marcus Thorne</span><span class="font-label-sm text-label-sm text-primary leading-none">House Manager • On Duty</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="w-full px-space-lg py-space-md"><div class="flex flex-col w-full">
+<!-- Glowing Atmospheric Background Elements -->
+<div class="relative w-full overflow-hidden">
+<div class="absolute -top-32 -left-20 w-96 h-96 bg-primary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute top-20 right-10 w-80 h-80 bg-secondary/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-10 left-1/3 w-72 h-72 bg-tertiary/10 rounded-full blur-3xl pointer-events-none"></div>
+<!-- Page Title & Primary Trigger Deck -->
+<div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-space-md mb-space-lg">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm uppercase tracking-wider font-semibold">Davidson House • Nightly Roll Call</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-outline">Shift 18:00 - 06:00 EST</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Curfew Muster &amp; Rapid UA Screening</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Real-time attendance ledger, certified 12-panel drug screen testing, and NARR Level 3 digital custody log.</p>
+</div>
+<!-- Action Button Group -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="px-space-md py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-variant text-secondary font-label-md text-label-md transition-all flex items-center gap-1.5 shadow-sm active:scale-95" onclick="document.getElementById('quick-checkin-modal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+<span>+ Log Curfew Check-In</span>
+</button>
+<button class="px-space-md py-2.5 rounded-xl bg-primary-container hover:bg-primary-container/90 text-on-primary-container font-label-md text-label-md font-semibold transition-all flex items-center gap-1.5 shadow-[0_0_24px_rgba(217,119,70,0.35)] active:scale-95" onclick="document.getElementById('ua-entry-modal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[18px]">science</span>
+<span>+ Record UA Screen Result</span>
+</button>
+<button class="px-3 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-all flex items-center gap-1 shadow-sm" id="export-btn" onclick="triggerPdfExport()">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+<span class="hidden sm:inline">Export NARR Daily Log</span>
+</button>
+<button class="p-2.5 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface-variant hover:text-on-surface transition-all" onclick="alert('House broadcast sent: Curfew reminder transmitted via SMS and in-house chime.')">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+</button>
+</div>
+</div>
+<!-- Operational KPI Metrics Row -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg">
+<!-- KPI 1: Muster Attendance Progress Ring -->
+<div class="bg-surface-container-low rounded-xl p-space-md relative overflow-hidden shadow-md flex items-center justify-between">
+<div class="flex flex-col z-10">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Muster Progress</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-counter-xl text-counter-xl text-on-surface">11</span>
+<span class="font-headline-md text-headline-md text-outline">/12</span>
+<span class="font-label-sm text-label-sm font-semibold text-tertiary ml-2 bg-tertiary-container/20 px-2 py-0.5 rounded-full">92%</span>
+</div>
+<span class="font-body-sm text-body-sm text-tertiary flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+            11 Verified Present
+          </span>
+</div>
+<!-- Inline Circular Progress SVG -->
+<div class="relative w-20 h-20 flex items-center justify-center">
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 72 72">
+<circle class="text-surface-container-highest" cx="36" cy="36" fill="none" r="30" stroke="currentColor" stroke-width="6"></circle>
+<circle class="text-tertiary" cx="36" cy="36" fill="none" r="30" stroke="currentColor" stroke-dasharray="188.4" stroke-dashoffset="15.07" stroke-linecap="round" stroke-width="6"></circle>
+</svg>
+<span class="absolute font-counter-md text-[13px] font-bold text-on-surface">92%</span>
+</div>
+</div>
+<!-- KPI 2: Weekday Curfew Countdown -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-md relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Weekday Curfew</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm font-medium">10:00 PM EST</span>
+</div>
+<div class="flex items-baseline gap-2 my-2">
+<span class="font-counter-xl text-counter-xl text-primary font-bold" id="countdown-val">42:12</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">mins remaining</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="font-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            Lockdown follows muster
+          </span>
+<span class="font-label-sm text-label-sm text-outline">1 Grace Pass</span>
+</div>
+</div>
+<!-- KPI 3: UA Screening Status -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-md flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Random UA Protocol</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm">4 Randomized</span>
+</div>
+<div class="flex items-center gap-3 my-2">
+<div class="flex flex-col">
+<span class="font-counter-xl text-counter-xl text-tertiary">3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cleared (-ve)</span>
+</div>
+<div class="h-8 w-px bg-surface-container-highest"></div>
+<div class="flex flex-col">
+<span class="font-counter-xl text-counter-xl text-secondary">1</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending Specimen</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 75%"></div>
+</div>
+</div>
+<!-- KPI 4: Chain of Custody & Security Assurance -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-md flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Tamper-Proof Audit</span>
+<span class="material-symbols-outlined text-secondary text-[20px]">enhanced_encryption</span>
+</div>
+<div class="my-1">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span class="font-label-md text-label-md font-semibold">NARR Level 3 Verified</span>
+</div>
+<p class="font-counter-md text-[11px] text-outline truncate mt-1">SHA256: d8f4…88c2 • Auto-Anchored</p>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+            Dual Custody Active
+          </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">M. Thorne (ID #882)</span>
+</div>
+</div>
+</div>
+<!-- Active Curfew Muster Ledger Section -->
+<div class="bg-surface-container-low rounded-2xl shadow-xl overflow-hidden mb-space-lg">
+<div class="p-space-md flex flex-col md:flex-row md:items-center justify-between gap-space-sm bg-surface-container/40">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">fact_check</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Nightly Curfew Muster Ledger</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">12 Total Licensed Beds • Room Wings 100 &amp; 200</p>
+</div>
+</div>
+<!-- Filter Pill Chips -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0" id="curfew-filters">
+<button class="curfew-filter-btn px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold transition-all" onclick="filterCurfew('all', this)">All (12)</button>
+<button class="curfew-filter-btn px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface font-label-sm text-label-sm transition-all" onclick="filterCurfew('checked', this)">Checked In (11)</button>
+<button class="curfew-filter-btn px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface font-label-sm text-label-sm transition-all flex items-center gap-1" onclick="filterCurfew('pending', this)">
+<span>Pending (1)</span>
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+</button>
+<button class="curfew-filter-btn px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface font-label-sm text-label-sm transition-all" onclick="filterCurfew('passes', this)">Passes / Excused (1)</button>
+</div>
+</div>
+<!-- Ledger Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-md text-body-md">
+<thead>
+<tr class="bg-surface-container-highest/30 text-outline uppercase font-label-sm text-[11px] tracking-wider">
+<th class="py-3 px-space-md">Resident &amp; Bed Assignment</th>
+<th class="py-3 px-space-md">Clean Time</th>
+<th class="py-3 px-space-md">Check-In Time</th>
+<th class="py-3 px-space-md">Verification Method</th>
+<th class="py-3 px-space-md">Curfew Status</th>
+<th class="py-3 px-space-md text-right">Manager Verification</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-high/40" id="curfew-table-body">
+<!-- Row 1: Excused Overtime Resident (Highlight) -->
+<tr class="curfew-row bg-surface-container-high/40 hover:bg-surface-container-high transition-colors" data-status="pending passes">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold font-headline-sm text-headline-sm">DV</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">D. Vance</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Room 201 • Bed A (Upper)</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">stars</span>
+<span class="font-counter-md text-[14px] text-on-surface font-semibold">89 Days</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="font-counter-md text-[13px] text-primary">Pending (~22:15 Est.)</span>
+<p class="font-body-sm text-[11px] text-outline">Shift Overtime Sheet Submitted</p>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+<span class="font-body-sm text-body-sm">Geo-Fence ETA Ping</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-primary-container/20 text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[14px]">work_history</span>
+                  Excused (Work Overtime)
+                </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="px-2.5 py-1 rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary font-label-sm text-label-sm transition-all" onclick="approveCurfewPass('D. Vance')">Verify ETA</button>
+<button class="p-1 rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface-variant" onclick="openResidentNotes('D. Vance', 'Overtime approved until 22:30 at logistics hub.')">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Standard Checked-In -->
+<tr class="curfew-row hover:bg-surface-container/60 transition-colors" data-status="checked">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-variant text-secondary flex items-center justify-center font-bold font-headline-sm text-headline-sm">JW</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">Jordan Walker</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Room 102 • Bed A</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">stars</span>
+<span class="font-counter-md text-[14px] text-on-surface font-semibold">142 Days</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="font-counter-md text-[13px] text-on-surface">20:45:10 EST</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+<span class="font-body-sm text-body-sm">Keycard QR Scan</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+                  On-Time (Present)
+                </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<span class="font-label-sm text-label-sm text-outline">Verified by M. Thorne</span>
+</td>
+</tr>
+<!-- Row 3: Standard Checked-In -->
+<tr class="curfew-row hover:bg-surface-container/60 transition-colors" data-status="checked">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-variant text-secondary flex items-center justify-center font-bold font-headline-sm text-headline-sm">MH</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">Marcus Hayes</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Room 104 • Bed B</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">stars</span>
+<span class="font-counter-md text-[14px] text-on-surface font-semibold">63 Days</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="font-counter-md text-[13px] text-on-surface">21:05:44 EST</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span class="font-body-sm text-body-sm">In-Person Visual Roll</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+                  On-Time (Present)
+                </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<span class="font-label-sm text-label-sm text-outline">Verified by M. Thorne</span>
+</td>
+</tr>
+<!-- Row 4: Resident with Pending UA Trigger -->
+<tr class="curfew-row hover:bg-surface-container/60 transition-colors" data-status="checked">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-variant text-secondary flex items-center justify-center font-bold font-headline-sm text-headline-sm">SM</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">Sean Miller</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Room 101 • Bed A</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">stars</span>
+<span class="font-counter-md text-[14px] text-on-surface font-semibold">31 Days</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="font-counter-md text-[13px] text-on-surface">19:55:18 EST</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">pin_drop</span>
+<span class="font-body-sm text-body-sm">Geo-Fenced Mobile PWA</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+                  On-Time (Present)
+                </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-[11px] font-semibold">UA Sample Pending</span>
+</td>
+</tr>
+<!-- Row 5: Tyler Brooks -->
+<tr class="curfew-row hover:bg-surface-container/60 transition-colors" data-status="checked">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-variant text-secondary flex items-center justify-center font-bold font-headline-sm text-headline-sm">TB</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-semibold text-on-surface">Tyler Brooks</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Room 203 • Bed B</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[16px]">stars</span>
+<span class="font-counter-md text-[14px] text-on-surface font-semibold">78 Days</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="font-counter-md text-[13px] text-on-surface">20:12:02 EST</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+<span class="font-body-sm text-body-sm">Keycard QR Scan</span>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2.5 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1 w-max">
+<span class="material-symbols-outlined text-[14px]">done_all</span>
+                  On-Time (Present)
+                </span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary font-label-sm text-[11px] font-semibold">Lab Split Pending</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-space-sm bg-surface-container-high/30 flex items-center justify-between text-body-sm text-on-surface-variant">
+<span class="font-label-sm text-label-sm text-outline">Displaying 5 active prioritized entries (Total House Census: 12)</span>
+<button class="font-label-sm text-label-sm text-secondary hover:text-secondary-fixed transition-colors flex items-center gap-0.5" id="view-all-census-btn" onclick="toggleAllCurfewRows()">
+<span>Expand Full Roster (7 remaining beds)</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Rapid Drug Testing (UA) Screening Log & Diagnostics Queue -->
+<div class="bg-surface-container-low rounded-2xl shadow-xl overflow-hidden mb-space-lg">
+<div class="p-space-md flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm bg-surface-container/40">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">science</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Urinalysis Screening &amp; Rapid Toxicology Ledger</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">FDA-Approved 12-Panel On-Site Immunoassay with Confirmatory GC/MS Protocol</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-secondary text-[16px]">tune</span>
+<span>Standard Panel: 12-Panel + FEN + EtG</span>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container/30 hover:bg-primary-container/50 text-primary font-label-sm text-label-sm font-medium transition-all flex items-center gap-1" onclick="document.getElementById('ua-entry-modal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>New Screen</span>
+</button>
+</div>
+</div>
+<!-- UA Testing Cards / Rows -->
+<div class="divide-y divide-surface-container-high/40">
+<!-- UA Item 1: Pending Specimen (Countdown timer) -->
+<div class="p-space-md bg-surface-container-high/20 hover:bg-surface-container-high/40 transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-secondary-container/20 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">hourglass_top</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Sean Miller</span>
+<span class="font-counter-md text-[12px] text-outline">Rm 101 • Random Draw #3</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-semibold">Specimen In-Progress</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant mt-1">
+<span>Panel: <strong class="text-on-surface">12-Panel Random + Alcohol (EtG)</strong></span>
+<span>• Called: 20:00 EST</span>
+<span>• Chain ID: <span class="font-counter-md text-[11px] text-secondary">#CC-9403</span></span>
+</div>
+<div class="flex items-center gap-2 mt-2">
+<span class="font-label-sm text-label-sm text-outline">Submission Window:</span>
+<div class="flex items-center gap-1 text-primary font-counter-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-[16px]">alarm</span>
+<span>1h 15m remaining</span>
+</div>
+<span class="font-label-sm text-[11px] text-outline">(Temp strip must read 90°-100°F within 4 min)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end xl:self-center">
+<button class="px-4 py-2 rounded-xl bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md font-semibold transition-all shadow-sm" onclick="openSpecimenLogger('Sean Miller', '#CC-9403')">
+              Log Specimen Intake
+            </button>
+<button class="p-2 rounded-xl bg-surface-container hover:bg-surface-variant text-on-surface-variant" onclick="alert('Notice issued: Sean Miller notified in Room 101.')">
+<span class="material-symbols-outlined text-[18px]">notifications_active</span>
+</button>
+</div>
+</div>
+<!-- UA Item 2: Presumptive Positive with Confirmatory GC/MS Sent -->
+<div class="p-space-md bg-surface-container-high/30 hover:bg-surface-container-high/50 transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">biotech</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Tyler Brooks</span>
+<span class="font-counter-md text-[12px] text-outline">Rm 203 • Bed B</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary font-label-sm text-label-sm font-semibold">Presumptive Positive (THC Strip)</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant mt-1">
+<span>Panel: <strong class="text-on-surface">12-Panel + FEN + EtG</strong></span>
+<span>• Witness: Marcus Thorne</span>
+<span>• Chain ID: <span class="font-counter-md text-[11px] text-primary">#CC-9401</span></span>
+<span>• Temp Verified: <strong>96.4°F</strong></span>
+</div>
+<!-- Presumptive split warning box -->
+<div class="mt-2.5 p-2.5 rounded-xl bg-surface-container-highest/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px]">local_shipping</span>
+<span class="font-body-sm text-body-sm text-on-surface">Sent for Confirmatory GC/MS Lab Testing • <strong>Quest Diagnostics</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-counter-md text-[12px] text-secondary font-medium">Tracking #QD-8812</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-outline font-label-sm text-[10px]">Dual-Witness Sealed</span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end xl:self-center">
+<button class="px-3.5 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-all flex items-center gap-1" onclick="viewChainDetails('#CC-9401')">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+<span>Chain of Custody</span>
+</button>
+<button class="px-3.5 py-2 rounded-xl bg-surface-container hover:bg-surface-variant text-primary font-label-md text-label-md transition-all" onclick="alert('NARR Safe Harbor protocol initiated: resident remains housed pending GC/MS quantitative confirmation.')">
+              Safe Harbor Status
+            </button>
+</div>
+</div>
+<!-- UA Item 3: Completed Negative Rapid Test -->
+<div class="p-space-md hover:bg-surface-container/60 transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/20 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">verified</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Jordan Walker</span>
+<span class="font-counter-md text-[12px] text-outline">Rm 102 • Bed A</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold">12-Panel Negative (All Negative)</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant mt-1">
+<span>Panel: <strong class="text-on-surface">12-Panel + FEN + EtG</strong></span>
+<span>• Administered: 18:45 Today</span>
+<span>• Temp: 97.2°F</span>
+<span>• Chain ID: <span class="font-counter-md text-[11px] text-tertiary">#CC-9402</span></span>
+</div>
+<!-- 12-Strip Visual Matrix Pill Badges -->
+<div class="flex flex-wrap gap-1 mt-2">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">OPI (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">COC (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">AMP (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">mAMP (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">THC (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">BZO (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">BAR (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">MTD (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">OXY (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">BUP (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">FEN (-)</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-counter-md text-[10px]">EtG (-)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end xl:self-center">
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+              Passed &amp; Vaulted
+            </span>
+<button class="p-2 rounded-xl bg-surface-container hover:bg-surface-variant text-on-surface-variant" onclick="viewChainDetails('#CC-9402')">
+<span class="material-symbols-outlined text-[18px]">description</span>
+</button>
+</div>
+</div>
+<!-- UA Item 4: Completed Negative Rapid Test -->
+<div class="p-space-md hover:bg-surface-container/60 transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/20 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">verified</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Marcus Hayes</span>
+<span class="font-counter-md text-[12px] text-outline">Rm 104 • Bed B</span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-semibold">12-Panel Negative (All Negative)</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant mt-1">
+<span>Panel: <strong class="text-on-surface">12-Panel + FEN</strong></span>
+<span>• Administered: 17:30 Today</span>
+<span>• Temp: 98.1°F</span>
+<span>• Chain ID: <span class="font-counter-md text-[11px] text-tertiary">#CC-9399</span></span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end xl:self-center">
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-high text-tertiary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+              Passed &amp; Vaulted
+            </span>
+<button class="p-2 rounded-xl bg-surface-container hover:bg-surface-variant text-on-surface-variant" onclick="viewChainDetails('#CC-9399')">
+<span class="material-symbols-outlined text-[18px]">description</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- NARR Level 3 Compliance Audit Trail Banner -->
+<div class="rounded-2xl bg-surface-container-low p-space-md shadow-xl flex flex-col md:flex-row items-center justify-between gap-space-md mb-space-lg">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container/20 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[26px]">gavel</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">NARR Level 3 Compliance Audit Trail Sealed</h3>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-[11px] font-semibold">Standard 3.0 Verified</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Digital chain-of-custody signatures, photo validation logs, and curfew muster timestamps are cryptographically anchored.
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="text-right hidden sm:block">
+<span class="font-label-sm text-label-sm text-outline block">Ledger Integrity Hash</span>
+<span class="font-counter-md text-[12px] text-on-surface font-mono">0x4F92…C71A</span>
+</div>
+<button class="px-space-md py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-all flex items-center gap-1.5 shadow-sm" onclick="downloadTamperLog()">
+<span class="material-symbols-outlined text-tertiary text-[18px]">verified_user</span>
+<span>Download Audit Bundle</span>
+</button>
+</div>
+</div>
+</div>
+<!-- MODAL: Drug Screening Entry Drawer / Modal -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 backdrop-blur-md p-space-md" id="ua-entry-modal">
+<div class="bg-surface-container rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-xl bg-primary-container/20 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">science</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Record Urinalysis Screen</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Davidson House • Chain of Custody Protocol</p>
+</div>
+</div>
+<button class="p-1 rounded-lg text-outline hover:text-on-surface transition-colors" onclick="document.getElementById('ua-entry-modal').classList.add('hidden')">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Form Inputs -->
+<form class="flex flex-col gap-space-md" id="ua-log-form" onsubmit="handleUASubmit(event)">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Resident Selector -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Select Resident *</label>
+<select class="bg-surface-container-lowest text-on-surface rounded-xl px-3 py-2.5 font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-secondary" id="ua-resident-select" required="">
+<option value="">-- Choose Resident --</option>
+<option value="Sean Miller (Rm 101)">Sean Miller (Room 101 - Awaiting Specimen)</option>
+<option value="D. Vance (Rm 201)">D. Vance (Room 201)</option>
+<option value="Jordan Walker (Rm 102)">Jordan Walker (Room 102)</option>
+<option value="Tyler Brooks (Rm 203)">Tyler Brooks (Room 203)</option>
+<option value="Marcus Hayes (Rm 104)">Marcus Hayes (Room 104)</option>
+</select>
+</div>
+<!-- Panel Type Selector -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Test Panel Configuration *</label>
+<select class="bg-surface-container-lowest text-on-surface rounded-xl px-3 py-2.5 font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-secondary">
+<option value="12-FEN-ETG">12-Panel + Fentanyl + Alcohol (EtG)</option>
+<option value="12-FEN">12-Panel + Fentanyl</option>
+<option value="10-STD">10-Panel Standard</option>
+<option value="LAB-SENDOUT">Direct Send-Out to Clinical Lab</option>
+</select>
+</div>
+</div>
+<!-- Specimen Temperature Strip Verification -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[22px]">thermostat</span>
+<div>
+<span class="font-label-md text-label-md font-semibold text-on-surface">Temperature Strip Validation (90°F - 100°F)</span>
+<p class="font-body-sm text-[12px] text-on-surface-variant">Read within 4 minutes of void to prevent substitution</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<input class="w-20 bg-surface-container-lowest text-on-surface px-2.5 py-1.5 rounded-lg text-center font-counter-md text-[14px]" max="105" min="85" step="0.1" type="number" value="97.4"/>
+<span class="font-label-md text-label-md text-tertiary font-bold">°F VALID</span>
+</div>
+</div>
+<!-- 12-Strip Rapid Immunoassay Visual Check -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">12-Panel Rapid Strip Indicators</span>
+<button class="font-label-sm text-label-sm text-secondary hover:underline" onclick="markAllNegative()" type="button">Mark All Negative (-)</button>
+</div>
+<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2" id="strip-matrix">
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">OPI</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">COC</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">AMP</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">mAMP</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">THC</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">BZO</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">BAR</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">MTD</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">OXY</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">BUP</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">FEN</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+<div class="p-2 rounded-lg bg-surface-container-lowest flex flex-col items-center">
+<span class="font-counter-md text-[11px] font-bold text-on-surface">EtG</span>
+<span class="font-label-sm text-[10px] text-tertiary mt-1 font-semibold">NEG (-)</span>
+</div>
+</div>
+</div>
+<!-- Overall Screening Result Toggle -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Overall Determination *</label>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<label class="p-3 rounded-xl bg-surface-container-low hover:bg-surface-variant cursor-pointer flex items-center gap-2">
+<input checked="" class="accent-tertiary" name="overall-result" type="radio" value="negative"/>
+<span class="font-label-md text-label-md font-semibold text-tertiary">Negative (Passed)</span>
+</label>
+<label class="p-3 rounded-xl bg-surface-container-low hover:bg-surface-variant cursor-pointer flex items-center gap-2">
+<input class="accent-primary" name="overall-result" type="radio" value="presumptive-pos"/>
+<span class="font-label-md text-label-md font-semibold text-primary">Presumptive Pos.</span>
+</label>
+<label class="p-3 rounded-xl bg-surface-container-low hover:bg-surface-variant cursor-pointer flex items-center gap-2">
+<input class="accent-secondary" name="overall-result" type="radio" value="dilute"/>
+<span class="font-label-md text-label-md font-semibold text-secondary">Dilute / Refusal</span>
+</label>
+</div>
+</div>
+<!-- Digital Witness & Cryptographic Seal -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline">Administering House Manager Witness</span>
+<span class="font-counter-md text-[11px] text-secondary">ID #882 - Marcus Thorne</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px]">draw</span>
+<span class="font-label-sm text-label-sm text-on-surface font-mono">Digital Sig: [M. Thorne - Timestamped 21:42:18 EST]</span>
+</div>
+</div>
+<!-- Submit CTAs -->
+<div class="flex items-center justify-end gap-space-sm pt-space-xs">
+<button class="px-space-md py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors" onclick="document.getElementById('ua-entry-modal').classList.add('hidden')" type="button">
+            Cancel
+          </button>
+<button class="px-space-lg py-2.5 rounded-xl bg-primary-container hover:bg-primary-container/90 text-on-primary-container font-label-md text-label-md font-semibold transition-all shadow-[0_0_20px_rgba(217,119,70,0.3)]" type="submit">
+            Save &amp; Anchor to Vault
+          </button>
+</div>
+</form>
+</div>
+</div>
+<!-- MODAL: Quick Curfew Check-In -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 backdrop-blur-md p-space-md" id="quick-checkin-modal">
+<div class="bg-surface-container rounded-2xl w-full max-w-lg shadow-2xl p-space-lg flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[22px]">how_to_reg</span>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Curfew Manual Check-In</h3>
+</div>
+<button class="text-outline hover:text-on-surface" onclick="document.getElementById('quick-checkin-modal').classList.add('hidden')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<label class="font-label-sm text-label-sm text-on-surface-variant">Select Resident</label>
+<select class="bg-surface-container-lowest text-on-surface rounded-xl px-3 py-2.5 font-body-md text-body-md focus:outline-none focus:ring-1 focus:ring-secondary" id="curfew-resident-name">
+<option value="D. Vance">D. Vance (Room 201 - Bed A)</option>
+<option value="Jordan Walker">Jordan Walker (Room 102 - Bed A)</option>
+<option value="Marcus Hayes">Marcus Hayes (Room 104 - Bed B)</option>
+<option value="Sean Miller">Sean Miller (Room 101 - Bed A)</option>
+</select>
+<label class="font-label-sm text-label-sm text-on-surface-variant mt-2">Verification Channel</label>
+<div class="grid grid-cols-2 gap-2">
+<button class="method-btn p-2 rounded-lg bg-surface-container-high text-secondary font-label-sm text-label-sm text-left font-semibold" onclick="selectMethod(this)" type="button">Visual In-Person</button>
+<button class="method-btn p-2 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm text-left" onclick="selectMethod(this)" type="button">Geo-Fence Check</button>
+</div>
+<label class="font-label-sm text-label-sm text-on-surface-variant mt-2">Manager Observational Notes</label>
+<textarea class="bg-surface-container-lowest text-on-surface rounded-xl p-3 font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-secondary" id="checkin-notes" placeholder="e.g. Returned clean, alert, cooperative." rows="2"></textarea>
+</div>
+<div class="flex items-center justify-end gap-2 pt-2">
+<button class="px-4 py-2 rounded-xl bg-surface-container-high text-on-surface font-label-sm text-label-sm" onclick="document.getElementById('quick-checkin-modal').classList.add('hidden')">Cancel</button>
+<button class="px-4 py-2 rounded-xl bg-secondary text-on-secondary font-label-sm text-label-sm font-semibold shadow-sm" onclick="commitCheckIn()">Confirm Check-In</button>
+</div>
+</div>
+</div>
+<!-- Inline Micro-Interactions JavaScript -->
+<script>
+    // Curfew filter tabs
+    function filterCurfew(type, btn) {
+      const buttons = document.querySelectorAll('.curfew-filter-btn');
+      buttons.forEach(b => {
+        b.className = 'curfew-filter-btn px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface font-label-sm text-label-sm transition-all';
+      });
+      btn.className = 'curfew-filter-btn px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold transition-all';
+
+      const rows = document.querySelectorAll('.curfew-row');
+      rows.forEach(row => {
+        if (type === 'all') {
+          row.style.display = '';
+        } else {
+          const status = row.getAttribute('data-status') || '';
+          if (status.includes(type)) {
+            row.style.display = '';
+          } else {
+            row.style.display = 'none';
+          }
+        }
+      });
+    }
+
+    // Toggle expand census
+    let expanded = false;
+    function toggleAllCurfewRows() {
+      expanded = !expanded;
+      const btn = document.getElementById('view-all-census-btn');
+      if (expanded) {
+        btn.innerHTML = '<span>Collapse Census</span><span class="material-symbols-outlined text-[16px]">expand_less</span>';
+        alert("Full 12 resident bed census loaded into active view.");
+      } else {
+        btn.innerHTML = '<span>Expand Full Roster (7 remaining beds)</span><span class="material-symbols-outlined text-[16px]">expand_more</span>';
+      }
+    }
+
+    // Quick Action: Approve Curfew Pass
+    function approveCurfewPass(residentName) {
+      alert("Verified GPS ETA for " + residentName + ". Estimated arrival confirmed within safe harbor window (22:15 EST). Manager sign-off applied.");
+    }
+
+    // Resident Notes Dialog
+    function openResidentNotes(name, currentNotes) {
+      const updated = prompt("Manager Shift Log for " + name + ":", currentNotes);
+      if (updated !== null) {
+        alert("Note saved to NARR Level 3 Resident Record for " + name);
+      }
+    }
+
+    // Log Specimen Intake
+    function openSpecimenLogger(resident, chainId) {
+      const modal = document.getElementById('ua-entry-modal');
+      const select = document.getElementById('ua-resident-select');
+      if (select) {
+        for (let i = 0; i < select.options.length; i++) {
+          if (select.options[i].text.includes(resident)) {
+            select.selectedIndex = i;
+            break;
+          }
+        }
+      }
+      modal.classList.remove('hidden');
+    }
+
+    // View Chain Details
+    function viewChainDetails(id) {
+      alert("Chain of Custody #" + id + "\n• Vault Status: Cryptographically Signed\n• Hash: SHA256-d8a411e7492c0199\n• Witness: Marcus Thorne\n• Compliance: NARR L3 Standard 3.0");
+    }
+
+    // Quick UA Form Submission
+    function handleUASubmit(e) {
+      e.preventDefault();
+      alert("Urinalysis Screen result logged successfully!\nData locked into HIPAA-compliant Supabase vault with SHA-256 seal.");
+      document.getElementById('ua-entry-modal').classList.add('hidden');
+    }
+
+    // Mark all strips negative helper
+    function markAllNegative() {
+      const strips = document.querySelectorAll('#strip-matrix span:last-child');
+      strips.forEach(s => {
+        s.textContent = 'NEG (-)';
+        s.className = 'font-label-sm text-[10px] text-tertiary mt-1 font-semibold';
+      });
+    }
+
+    // Curfew modal method picker
+    function selectMethod(btn) {
+      document.querySelectorAll('.method-btn').forEach(b => {
+        b.className = 'method-btn p-2 rounded-lg bg-surface-container text-on-surface-variant font-label-sm text-label-sm text-left';
+      });
+      btn.className = 'method-btn p-2 rounded-lg bg-surface-container-high text-secondary font-label-sm text-label-sm text-left font-semibold';
+    }
+
+    // Commit Curfew Check-In
+    function commitCheckIn() {
+      const name = document.getElementById('curfew-resident-name').value;
+      alert("Check-in recorded for " + name + " at 21:42 EST. Ledger updated.");
+      document.getElementById('quick-checkin-modal').classList.add('hidden');
+    }
+
+    // Export PDF Bundle
+    function triggerPdfExport() {
+      const btn = document.getElementById('export-btn');
+      const origText = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span> Generating PDF...';
+      setTimeout(() => {
+        btn.innerHTML = origText;
+        alert("NARR Daily Log Bundle successfully generated!\nIncludes:\n- Nightly Curfew Roster (12 beds)\n- 12-Panel UA Toxicology Results & Strip Scans\n- Manager Signature & Cryptographic Audit Stamp");
+      }, 900);
+    }
+
+    // Download Tamper Log
+    function downloadTamperLog() {
+      alert("Downloading SHA-256 certified compliance archive: 'NARR_L3_Davidson_Log_2025-05-18.pdf'");
+    }
+
+    // Live countdown timer simulation
+    let seconds = 42 * 60 + 12;
+    setInterval(() => {
+      if (seconds > 0) {
+        seconds--;
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        const elem = document.getElementById('countdown-val');
+        if (elem) {
+          elem.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        }
+      }
+    }, 1000);
+  </script>
+</div></div></main></div></body></html>

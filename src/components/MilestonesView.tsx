@@ -9,9 +9,11 @@ import {
 } from '../utils/recoveryLogic';
 import { buildFacebookShareUrl, DRY_GROUND_CONTACT } from '../utils/validation';
 import { RecoveryChipBadge } from './RecoveryChipBadge';
+import { StepJourneyPanel } from './StepJourneyPanel';
 
 export const MilestonesView: React.FC = () => {
   const { user, refreshProfile, showToast } = useApp();
+  const [viewTab, setViewTab] = useState<'chips' | 'steps'>('steps');
   const [cleanDate, setCleanDate] = useState(user?.cleanDate || '');
   const [showCounter, setShowCounter] = useState(user?.showRecoveryCounter ?? true);
   const [saving, setSaving] = useState(false);
@@ -163,26 +165,56 @@ export const MilestonesView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="eyebrow-label">Private Personal Keepsakes</div>
+          <div className="eyebrow-label">Private Personal Recovery Vault</div>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">
-            Recovery Chips & Milestones.
+            12-Step Journey & Recovery Chips.
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-            Color-coded digital stage chips featuring the Dry Ground sprout emblem and classic
-            circle-and-triangle recovery geometry. Always private unless you choose to share.
+            Work your 12 steps, private Step 4 inventory, daily gratitude anchor, and stage-colored
+            digital keepsake chips. Always private unless you choose to share.
           </p>
         </div>
-        <a
-          href={DRY_GROUND_CONTACT.facebookUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-secondary px-4 py-2.5 text-xs sm:text-sm inline-flex items-center gap-2 shrink-0 self-start sm:self-auto"
-        >
-          <Share2 className="w-4 h-4 text-[var(--accent-primary)]" />
-          <span>Visit Dry Ground on Facebook</span>
-        </a>
+        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+          <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setViewTab('steps')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+                viewTab === 'steps'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              12-Step Journey
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewTab('chips')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+                viewTab === 'chips'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Recovery Chips
+            </button>
+          </div>
+          <a
+            href={DRY_GROUND_CONTACT.facebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Share2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <span>Facebook</span>
+          </a>
+        </div>
       </div>
 
+      {viewTab === 'steps' ? (
+        <StepJourneyPanel />
+      ) : (
+        <>
       {/* Private Progress & Clean Date Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 surface-card p-5 sm:p-6 flex flex-col justify-between gap-5">
@@ -375,6 +407,8 @@ export const MilestonesView: React.FC = () => {
           })}
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 };

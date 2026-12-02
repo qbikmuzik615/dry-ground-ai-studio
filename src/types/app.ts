@@ -19,6 +19,7 @@ export type ActiveView =
   | 'support'
   | 'workspace'
   | 'staff-overview'
+  | 'staff-curfew-ua'
   | 'staff-roster'
   | 'staff-reports'
   | 'staff-audit'

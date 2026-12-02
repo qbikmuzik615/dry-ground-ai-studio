@@ -121,6 +121,7 @@ export const IntakeDocumentsView: React.FC = () => {
   const [consentChecked, setConsentChecked] = useState(false);
   const [includeIdInPacket, setIncludeIdInPacket] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [sigMode, setSigMode] = useState<'draw' | 'type'>('draw');
   const [hasDrawnStroke, setHasDrawnStroke] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -326,8 +327,8 @@ export const IntakeDocumentsView: React.FC = () => {
       }
       return;
     }
-    if (!hasDrawnStroke) {
-      showToast('Please draw your signature in the pad before submitting.', 'error');
+    if (sigMode === 'draw' && !hasDrawnStroke) {
+      showToast('Please draw your signature in the pad (or switch to Type Signature) before submitting.', 'error');
       return;
     }
     if (!consentChecked || typedName.trim().length < 2) {
@@ -335,7 +336,25 @@ export const IntakeDocumentsView: React.FC = () => {
       return;
     }
 
-    const dataUrl = canvasRef.current?.toDataURL('image/png') || '';
+    let dataUrl = '';
+    if (sigMode === 'type') {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = 640;
+      offscreen.height = 180;
+      const ctx = offscreen.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 640, 180);
+        ctx.fillStyle = '#16362e';
+        ctx.font = 'italic 48px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(typedName.trim(), 320, 92);
+      }
+      dataUrl = offscreen.toDataURL('image/png');
+    } else {
+      dataUrl = canvasRef.current?.toDataURL('image/png') || '';
+    }
     const formattedInitialsMap: Record<string, string> = {};
     for (const sec of handbookSections) {
       formattedInitialsMap[`SEC ${sec.number.padStart(2, '0')} — ${sec.title}`] = formatInitials(
@@ -1118,6 +1137,28 @@ export const IntakeDocumentsView: React.FC = () => {
                 </label>
               </div>
 
+              {/* Required Intake ID & Reentry Doc Status Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+                  <div className="font-semibold text-[var(--text-primary)]">Government Photo ID</div>
+                  <div className="text-[11px] text-[var(--accent-primary)] font-semibold mt-0.5">
+                    {photoIdUploads.length > 0 ? 'Uploaded & Encrypted' : 'Required at move-in'}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+                  <div className="font-semibold text-[var(--text-primary)]">Social Security Card</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    Never uploaded here — verified in person for work
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
+                  <div className="font-semibold text-[var(--text-primary)]">Birth Certificate / DOC</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    Use 10-Step Guide Step 1 if replacement is needed
+                  </div>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
@@ -1342,19 +1383,62 @@ export const IntakeDocumentsView: React.FC = () => {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <div className="text-xs font-semibold">Draw Your Signature (Finger or Mouse)</div>
-                <div className="rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-white overflow-hidden">
-                  <canvas
-                    ref={canvasRef}
-                    width={640}
-                    height={180}
-                    onPointerDown={startDraw}
-                    onPointerMove={moveDraw}
-                    onPointerUp={endDraw}
-                    onPointerLeave={endDraw}
-                    className="w-full h-36 sm:h-40 touch-none cursor-crosshair block"
-                  />
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold">Signature Capture Method</div>
+                  <div className="inline-flex rounded-lg bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-subtle)]">
+                    <button
+                      type="button"
+                      onClick={() => setSigMode('draw')}
+                      className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
+                        sigMode === 'draw'
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      Draw Pad
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSigMode('type')}
+                      className={`px-3 py-1 rounded-md text-[11px] font-semibold transition ${
+                        sigMode === 'type'
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      Type Script
+                    </button>
+                  </div>
+                </div>
+
+                {sigMode === 'draw' ? (
+                  <div className="rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-white overflow-hidden">
+                    <canvas
+                      ref={canvasRef}
+                      width={640}
+                      height={180}
+                      onPointerDown={startDraw}
+                      onPointerMove={moveDraw}
+                      onPointerUp={endDraw}
+                      onPointerLeave={endDraw}
+                      className="w-full h-36 sm:h-40 touch-none cursor-crosshair block"
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-white px-6 py-8 text-center">
+                    <div className="font-serif-display italic text-3xl sm:text-4xl text-[#16362e] tracking-tight">
+                      {typedName.trim() || 'Your Legal Name'}
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-2">
+                      Electronic script signature rendered to PDF upon submission
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-[var(--text-muted)]">
+                  <span>FORENSIC SEAL: SHA-256 + UTC TIMESTAMP</span>
+                  <span>{new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC</span>
                 </div>
               </div>
 

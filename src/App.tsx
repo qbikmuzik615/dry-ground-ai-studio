@@ -23,6 +23,7 @@ import {
 } from './components/StaffAdminViews';
 import { SettingsView } from './components/SettingsView';
 import { WorkspaceHubView } from './components/WorkspaceHubView';
+import { StaffCurfewUaView } from './components/StaffCurfewUaView';
 
 const MapsQuotaBanner: React.FC = () => {
   const [quotaExceeded, setQuotaExceeded] = useState(false);
@@ -109,6 +110,14 @@ const AppContent: React.FC = () => {
         return <WorkspaceHubView />;
       case 'staff-overview':
         return isStaff ? <StaffOverviewView /> : <ResidentHome />;
+      case 'staff-curfew-ua':
+        return user.role === 'admin' || user.role === 'manager' ? (
+          <StaffCurfewUaView />
+        ) : isStaff ? (
+          <StaffOverviewView />
+        ) : (
+          <ResidentHome />
+        );
       case 'staff-roster':
         return isStaff ? <StaffRosterChoresView /> : <ResidentHome />;
       case 'staff-reports':
